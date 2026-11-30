@@ -97,11 +97,29 @@ pub fn install(repo: &[String], aur: &[String]) -> Result<Plan, String> {
             needs_review: true,
             request: None,
         });
+        // What the build needs comes through the helper (the same password prompt), not through
+        // makepkg's own sudo, which has no terminal to ask on when the window runs this.
+        steps.push(Step {
+            id: format!("deps-{p}"),
+            who: Who::Root,
+            title: format!("Install what {p} needs"),
+            argv: s(&[
+                "/usr/bin/pacman",
+                "-S",
+                "--needed",
+                "--asdeps",
+                "--noconfirm",
+                "--",
+                "<missing dependencies>",
+            ]),
+            needs_review: false,
+            request: None,
+        });
         steps.push(Step {
             id: format!("build-{p}"),
             who: Who::User,
             title: format!("Build {p}"),
-            argv: s(&["/usr/bin/makepkg", "--syncdeps", "--noconfirm", "--needed"]),
+            argv: s(&["/usr/bin/makepkg", "--noconfirm"]),
             needs_review: false,
             request: None,
         });
@@ -353,6 +371,7 @@ mod tests {
             [
                 "fetch-paru-bin",
                 "review-paru-bin",
+                "deps-paru-bin",
                 "build-paru-bin",
                 "install-paru-bin"
             ]
@@ -364,6 +383,11 @@ mod tests {
                 .all(|s| s.who == Who::User)
         );
         assert!(p.steps[1].needs_review);
+        // Nothing is installed for a recipe nobody has read yet.
+        assert!(
+            p.steps.iter().position(|s| s.needs_review)
+                < p.steps.iter().position(|s| s.who == Who::Root)
+        );
     }
     #[test]
     fn bad_names_never_reach_argv() {

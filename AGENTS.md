@@ -2,8 +2,13 @@
 
 | Path | What |
 |---|---|
-| `crates/bindaru-core` | pure: `parse` (pacman text), `aur` (RPC + trust flags), `review` (PKGBUILD scan + diff), `plan` (steps, who runs them), `config` (bool and word keys, validated), `names`, `repos` (pacman.conf reading, official toggles, bindaru's HTTPS+signed drop-in), `scan` (oysterAV batches), `protocol` (helper requests) |
+| `crates/bindaru-core` | pure: `parse` (pacman text), `aur` (RPC + trust flags), `review` (PKGBUILD scan + diff), `plan` (steps, who runs them), `config` (bool and word keys, validated), `names`, `repos` (pacman.conf reading, official toggles, bindaru's HTTPS+signed drop-in), `scan` (oysterAV batches), `protocol` (helper requests), `guard` (what bindaru refuses: partial upgrades, switching off a repository in use; what a recipe needs to build) |
 | `crates/bindaru-cli` | `bindaru` binary; `sys.rs` is the only file that starts processes |
+
+Family: Bindle sets a system up, bindleUP updates it, bindaru installs and removes single packages
+(Bindle's docs/FAMILY.md). bindaru never upgrades or updates: `guard` refuses an install while
+`pacman -Qu` lists waiting upgrades and points to bindleUP; no `-Syu`, no update command, no setting
+about updates. Build dependencies go through the helper `--asdeps` (bindleUP removes leftovers).
 
 Rules: keep `bindaru-core` pure; every name reaching argv goes through `names`; AUR builds never run as
 root; no setting may disable the review gate; keep files under ~400 lines. Verify: `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`.

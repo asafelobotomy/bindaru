@@ -10,6 +10,8 @@ SettingsCard {
 
     /// The page (Page.qml): it holds the progress and which command is streaming.
     property var host
+    /// bindleUP was asked to open (until the next run).
+    property bool opened: false
 
     title: card.host.progress !== null ? "Working" : ""
     iconName: "view-refresh"
@@ -26,5 +28,20 @@ SettingsCard {
         wrapMode: Text.Wrap
         color: card.host.progress !== null && card.host.progress.failed !== "" ? card.host.errorColor() : card.host.textColor()
         Layout.fillWidth: true
+    }
+    // Upgrading the system is bindleUP's job: the failure that needs it opens it from here.
+    QQC2.Button {
+        objectName: "failure-open-bindleup"
+        visible: !card.host.streaming && card.host.progress !== null && card.host.progress.failed !== "" && card.host.progress.needsUpgrade === true
+        text: card.opened ? "bindleUP is opening" : "Open bindleUP"
+        icon.name: "system-software-update"
+        enabled: !card.opened
+        onClicked: {
+            if (!card.host.ctx)
+                return;
+            card.host.ctx.openApp("bindleup.desktop", result => {
+                card.opened = !(result && result.error !== undefined);
+            });
+        }
     }
 }

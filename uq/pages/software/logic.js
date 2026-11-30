@@ -19,7 +19,7 @@ var PATTERNS = {
     "install": { "package": NAME },
     "install-aur": { "hash": "^[0-9a-f]{64}$", "package": NAME },
     "remove": { "package": NAME },
-    "config-set": { "key": "^(aur_enabled|aur_update_diff|aur_show_risky|view|sort|sort_descending|group_by|density|show_inspector|search_in|start_filter|confirm_removals|show_dependencies|scan_installs)$", "value": "^[a-z-]{1,20}$" },
+    "config-set": { "key": "^(aur_enabled|aur_show_risky|view|sort|sort_descending|group_by|density|show_inspector|search_in|start_filter|confirm_removals|show_dependencies|scan_installs)$", "value": "^[a-z-]{1,20}$" },
     "preview-repo-add": { "name": REPO, "server": SERVER },
     "repo-add": { "name": REPO, "server": SERVER },
     "preview-repo-add-key": { "fingerprint": KEY, "name": REPO, "server": SERVER },
@@ -142,11 +142,14 @@ function reviewHeadline(r) {
 // ---- progress
 
 function startProgress(kind) {
-    return { kind: kind, line: "", steps: [], done: false, failed: "" };
+    return { kind: kind, line: "", steps: [], done: false, failed: "", needsUpgrade: false };
 }
 
 /// Fold one ndjson event (`{"event":"step","id","state","detail"}`) into the progress state.
 function reduce(state, ev) {
+    // bindaru's plain reason for a failure; a system behind its package lists needs bindleUP.
+    if (ev && typeof ev === "object" && ev.event === "failed")
+        return Object.assign({}, state, { needsUpgrade: ev.needs_upgrade === true });
     if (!ev || typeof ev !== "object" || ev.event !== "step")
         return state;
     const next = Object.assign({}, state, { steps: state.steps.slice() });
@@ -200,15 +203,15 @@ var CONFIG_WORDS = {
     start_filter: ["all", "installed", "repos", "aur"],
     scan_installs: ["off", "aur", "all"]
 };
-var CONFIG_FLAGS = ["aur_enabled", "aur_update_diff", "aur_show_risky", "sort_descending", "show_inspector", "confirm_removals", "show_dependencies"];
+var CONFIG_FLAGS = ["aur_enabled", "aur_show_risky", "sort_descending", "show_inspector", "confirm_removals", "show_dependencies"];
 var CONFIG_DEFAULTS = {
-    aur_enabled: true, aur_update_diff: true, aur_show_risky: true, sort_descending: false, show_inspector: true,
+    aur_enabled: true, aur_show_risky: true, sort_descending: false, show_inspector: true,
     confirm_removals: true, show_dependencies: false, view: "list", sort: "name", group_by: "none",
     density: "comfortable", search_in: "name-description", start_filter: "all", scan_installs: "aur"
 };
 
 /// bindaru's settings as {values: {key: bool|word}, problem}; anything unknown or out of range
-/// falls back to the default. aurEnabled, aurUpdateDiff and aurShowRisky stay for older callers.
+/// falls back to the default. aurEnabled and aurShowRisky stay for older callers.
 function configView(result) {
     if (isCancelled(result))
         return null;
@@ -221,7 +224,6 @@ function configView(result) {
     return {
         values: values,
         aurEnabled: values.aur_enabled,
-        aurUpdateDiff: values.aur_update_diff,
         aurShowRisky: values.aur_show_risky,
         problem: o ? "" : problemOf(result, "the settings")
     };

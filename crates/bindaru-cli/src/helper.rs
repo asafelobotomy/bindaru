@@ -106,6 +106,11 @@ pub fn edit_repos(req: &Request, conf_path: &Path, dropin_path: &Path) -> Result
             if managed.len() == before {
                 return Err(format!("{name} isn't a repository bindaru added"));
             }
+            // The Include line can be gone (pacman.conf restored from an older copy, by
+            // `bindle undo` for one): the repositories that stay need it back.
+            if !managed.is_empty() {
+                new_conf = repos::with_include(&conf);
+            }
         }
         Request::SetOfficialRepo { name, enabled } => {
             new_conf = repos::set_official(&conf, name, *enabled)?
@@ -116,11 +121,32 @@ pub fn edit_repos(req: &Request, conf_path: &Path, dropin_path: &Path) -> Result
         write_atomic(dropin_path, &repos::render_dropin(&managed))?;
     }
     if let Some(c) = new_conf {
+        check(&c, conf_path)?;
         let bak = conf_path.with_extension("conf.bindaru.bak");
         std::fs::copy(conf_path, &bak).map_err(|e| format!("{}: {e}", bak.display()))?;
         write_atomic(conf_path, &c)?;
     }
     Ok(())
+}
+
+/// Refuse an edited pacman.conf that pacman can't read, before it replaces the real one (as
+/// Bindle's helper does for its own edits). Without `pacman-conf` there is nothing to ask.
+fn check(text: &str, conf_path: &Path) -> Result<(), String> {
+    let tmp = conf_path.with_extension("conf.bindaru.check");
+    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    let out = Command::new("/usr/bin/pacman-conf")
+        .arg("--config")
+        .arg(&tmp)
+        .arg("--repo-list")
+        .output();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        Ok(o) if !o.status.success() => Err(format!(
+            "the edited pacman.conf does not parse; left unchanged: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn write_atomic(path: &Path, text: &str) -> Result<(), String> {

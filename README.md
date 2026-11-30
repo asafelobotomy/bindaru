@@ -1,24 +1,39 @@
 # bindaru
 
-A pacman and AUR package store for [uQ](https://github.com/asafelobotomy/uq), in the family of
-[Bindle](https://github.com/asafelobotomy/bindle) (the setup wizard and app catalog) and bindleUP
-(the system updater). bindaru is the store: browse, install and remove. System upgrades stay in
-bindleUP.
+A pacman and AUR package store for [uQ](https://github.com/asafelobotomy/uq). bindaru is the store:
+browse, install and remove single packages. It is one of three tools that share the work and never
+do each other's:
+
+| Tool | Its job | Never does |
+|---|---|---|
+| [Bindle](https://github.com/asafelobotomy/bindle) | Sets a system up: curated modules (apps with their settings, drivers, services), snapshots and undo, What's new | Browse or remove single packages |
+| bindleUP (`bindleup`, part of Bindle) | Updates everything in one run: Arch news, packages, the AUR, Flatpak, firmware, leftovers | Install something new you didn't have |
+| bindaru | The store: find, install and remove any package from the repositories and the AUR, manage repositories | Upgrade the system, or update a package |
+
+How they meet: bindaru never upgrades. When the package lists are newer than the system (after a
+repository change, or an interrupted upgrade), it refuses to install and sends you to bindleUP,
+because installing then would mix old and new packages. What an AUR build needed is installed as a
+dependency, so bindleUP clears it with the other leftovers. What you remove here stays removed:
+Bindle notes it as your choice and neither reports it missing nor brings it back. The full map is in
+Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs/FAMILY.md).
 
 ## Design (decided 2026-11-16)
 
 - Own repo, Rust core, GUI with cxx-qt and Kirigami reading uQ's theme tokens.
 - Root only through its own `pkexec bindaru helper` with a polkit action. AUR builds
   always run as you; the helper only runs `pacman -U` on the result.
-- **AUR review gate:** every AUR install and update shows the PKGBUILD (a diff on updates), a
-  scan for risky patterns, and trust signals (maintainer, votes, orphan, out of date). The user
-  must confirm. There is no setting that turns the gate off.
+- **AUR review gate:** every AUR install here shows the PKGBUILD, a scan for risky patterns, and
+  trust signals (maintainer, votes, orphan, out of date). The user must confirm. There is no
+  setting that turns the gate off. Updates are bindleUP's and are not reviewed there (it asks
+  nothing, by design); to read a newer recipe first, install the package again here.
+- **One password per action.** Every root step of an install goes through the helper, the
+  packages an AUR build needs included, so nothing depends on `sudo` having a terminal.
 - uQ app contract: `config show|set`, `--dry-run --json`, `--ndjson`, and a uQ Settings page
   (`uq_api` 3) with Browse, Installed, Repositories, Scan and Settings tabs.
 
 ## Status
 
-v0.1.5: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
+v0.1.10: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
 the root helper (`pkexec bindaru helper`, polkit action in `packaging/polkit/`), the window
 (`bindaru-gui`: sidebar, header search, list/grid/compact view, inspector, repositories, scan and
 settings pages; Kirigami 6, coloured by uQ's theme tokens when uQ is running) and the uQ Settings page.
@@ -48,5 +63,5 @@ bindaru config set aur_enabled false
 ## Settings, repositories and oysterAV
 
 - `bindaru config show|set`: AUR switches, how the list looks (`view`, `sort`, `sort_descending`, `group_by`, `density`, `show_inspector`, `search_in`, `start_filter`), behaviour, and `scan_installs` (`off`, `aur`, `all`).
-- `bindaru repos list|add|remove|official`: switch multilib and the testing repos, add a repository (HTTPS, signatures required, optional `--key <40-digit fingerprint>`), remove one you added. pacman.conf is backed up first; run bindleUP afterwards for a full upgrade.
+- `bindaru repos list|add|remove|official`: switch multilib and the testing repos, add a repository (HTTPS, signatures required, optional `--key <40-digit fingerprint>`), remove one you added. pacman.conf is backed up first and checked with `pacman-conf` before it is replaced. multilib stays on while packages from it are installed. Run bindleUP afterwards for a full upgrade; until then bindaru won't install over waiting updates.
 - `bindaru scan <pkg...>|--aur|--all`: hands the files packages installed to oysterAV (`oyst-cli scan --ndjson`). With `scan_installs` set, new installs are scanned automatically.

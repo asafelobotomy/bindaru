@@ -134,3 +134,58 @@ pub fn details(name: &str) -> Result<serde_json::Value, String> {
         serde_json::json!({"package": p, "aur": {"maintainer": a.maintainer, "votes": a.num_votes, "popularity": a.popularity, "flags": aur::flags(&a, now)}}),
     )
 }
+
+/// Installed packages the package lists hold a newer version of (`pacman -Qu`: no network).
+pub fn waiting_upgrades() -> Vec<String> {
+    bindaru_core::guard::waiting(&out("/usr/bin/pacman", &["-Qu"]).unwrap_or_default())
+}
+
+/// Installed packages that come from the repository `repo`.
+pub fn installed_from(repo: &str) -> Vec<String> {
+    let names = out("/usr/bin/pacman", &["-Slq", "--", repo]).unwrap_or_default();
+    bindaru_core::guard::installed_from(&names, &installed_names().unwrap_or_default())
+}
+
+/// What the recipe in `dir` needs that isn't installed, as names pacman can install. Fails when
+/// some of it is in no repository (AUR packages, each with a review of its own).
+pub fn missing_build_needs(pkg: &str, dir: &std::path::Path) -> Result<Vec<String>, String> {
+    use bindaru_core::guard;
+    let info = Command::new("/usr/bin/makepkg")
+        .arg("--printsrcinfo")
+        .current_dir(dir)
+        .env("LC_ALL", "C")
+        .output()
+        .map_err(|e| format!("makepkg: {e}"))?;
+    if !info.status.success() {
+        return Err(format!("{pkg}'s recipe could not be read"));
+    }
+    let needs = guard::build_needs(&String::from_utf8_lossy(&info.stdout));
+    if needs.is_empty() {
+        return Ok(vec![]);
+    }
+    // `pacman -T` prints the ones nothing installed satisfies.
+    let mut args = vec!["-T", "--"];
+    args.extend(needs.iter().map(String::as_str));
+    let missing: Vec<String> = out("/usr/bin/pacman", &args)?
+        .lines()
+        .map(|l| guard::bare(l).to_string())
+        .filter(|n| is_valid_pkg_name(n))
+        .collect();
+    // Something a repository package provides installs by that name; the rest is AUR-only.
+    let absent: Vec<String> = missing
+        .iter()
+        .filter(|n| {
+            out(
+                "/usr/bin/pacman",
+                &["-Sp", "--print-format", "%n", "--", n.as_str()],
+            )
+            .map(|o| o.trim().is_empty())
+            .unwrap_or(true)
+        })
+        .cloned()
+        .collect();
+    match guard::needs_aur_first(pkg, &absent) {
+        Some(why) => Err(why),
+        None => Ok(missing),
+    }
+}

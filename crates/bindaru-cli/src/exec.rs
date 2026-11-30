@@ -183,7 +183,23 @@ fn confirm_on_tty(r: &review::Review, hash: &str) -> bool {
     std::io::stdin().read_line(&mut a).is_ok() && a.trim() == r.package
 }
 
+/// Say why nothing ran, as the `failed` event a page turns into its message.
+pub fn refuse(o: &Opts, why: &failure::Explained) -> Failure {
+    if o.ndjson {
+        println!(
+            "{}",
+            serde_json::json!({"event": "failed", "message": why.message, "needs_upgrade": why.needs_upgrade})
+        );
+    }
+    Failure::Msg(why.message.clone())
+}
+
 pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
+    if plan.action == "install"
+        && let Some(why) = bindaru_core::guard::partial_upgrade(&crate::sys::waiting_upgrades())
+    {
+        return Err(refuse(o, &why));
+    }
     let mut helper: Option<Helper> = None;
     for step in &plan.steps {
         say(o, step, "start", "");
@@ -210,13 +226,21 @@ pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
                     return Err(Failure::ReviewRequired);
                 }
             }
+            ("deps", _) => {
+                let pkg = pkg_of(step, "deps-");
+                let names = crate::sys::missing_build_needs(pkg, &cache_dir(pkg)?)?;
+                if !names.is_empty() {
+                    out(&format!("needs {}", names.join(", ")));
+                    send(&mut helper, &Request::InstallDeps { names }, o, &mut out)?;
+                }
+            }
             ("build", _) => {
                 if std::env::var("USER").as_deref() == Ok("root") {
                     return Err("refusing to build as root".to_string().into());
                 }
                 let dir = cache_dir(pkg_of(step, "build-"))?;
                 let st = Command::new("/usr/bin/makepkg")
-                    .args(["--syncdeps", "--noconfirm", "--needed"])
+                    .arg("--noconfirm")
                     .current_dir(&dir)
                     .status()
                     .map_err(|e| format!("makepkg: {e}"))?;

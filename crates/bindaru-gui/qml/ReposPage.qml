@@ -23,7 +23,7 @@ QQC2.ScrollView {
 
         Card {
             title: "Repositories"
-            help: "Packages come from the repositories that are on, in this order. After a change, bindaru refreshes the package lists; run bindleUP for a full system upgrade."
+            help: "Packages come from the repositories that are on, in this order. After a change bindaru refreshes the package lists. If that leaves updates waiting, upgrade in bindleUP before installing anything: bindaru asks you to."
 
             Repeater {
                 model: page.store.repos.repos
