@@ -215,3 +215,27 @@ fn files_outside_the_build_cache_are_refused_and_copies_are_made_only_for_good_o
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_replaced_file_keeps_its_permissions_and_leaves_no_temp_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("bindaru-write-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let conf = dir.join("pacman.conf");
+    std::fs::write(&conf, "old\n").unwrap();
+    std::fs::set_permissions(&conf, std::fs::Permissions::from_mode(0o640)).unwrap();
+    write_atomic(&conf, "new\n").unwrap();
+    assert_eq!(std::fs::read_to_string(&conf).unwrap(), "new\n");
+    let mode = std::fs::metadata(&conf).unwrap().permissions().mode();
+    assert_eq!(mode & 0o7777, 0o640);
+    let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
+    assert_eq!(left.len(), 1, "only the file itself: {left:?}");
+    // A folder that isn't there: the error names the file, and nothing is left behind.
+    let missing = dir.join("none/pacman.conf");
+    assert!(
+        write_atomic(&missing, "x")
+            .unwrap_err()
+            .contains("pacman.conf")
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
