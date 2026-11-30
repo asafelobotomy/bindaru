@@ -230,8 +230,8 @@ fn a_replaced_file_keeps_its_permissions_and_leaves_no_temp_file() {
     assert_eq!(mode & 0o7777, 0o640);
     let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
     assert_eq!(left.len(), 1, "only the file itself: {left:?}");
-    // A folder that isn't there: the error names the file, and nothing is left behind.
-    let missing = dir.join("none/pacman.conf");
+    // A place that can't hold a file (its "folder" is a file): the error names the file.
+    let missing = conf.join("pacman.conf");
     assert!(
         write_atomic(&missing, "x")
             .unwrap_err()
