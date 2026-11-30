@@ -92,14 +92,6 @@ SettingsTab {
             onChosen: v => tab.host.setConfig("aur_show_risky", v)
             Layout.fillWidth: true
         }
-        SwitchRow {
-            settingId: "aur-risky"
-            label: "Show what changed when an AUR package updates"
-            highlight: tab.host.highlight
-            value: tab.host.setting("aur_update_diff") === true
-            onChosen: v => tab.host.setConfig("aur_update_diff", v)
-            Layout.fillWidth: true
-        }
     }
 
     Outcome {

@@ -130,7 +130,7 @@ id = "config-set"
 argv = ["/usr/bin/bindaru", "config", "set", "--json"]
 output = "json"
 timeout_ms = 10000
-args = [{ name = "key", pattern = "^(aur_enabled|aur_update_diff|aur_show_risky|view|sort|sort_descending|group_by|density|show_inspector|search_in|start_filter|confirm_removals|show_dependencies|scan_installs)$" }, { name = "value", pattern = "^[a-z-]{1,20}$" }]
+args = [{ name = "key", pattern = "^(aur_enabled|aur_show_risky|view|sort|sort_descending|group_by|density|show_inspector|search_in|start_filter|confirm_removals|show_dependencies|scan_installs)$" }, { name = "value", pattern = "^[a-z-]{1,20}$" }]
 
 # ---- repositories: read the list; every change is previewed, then runs through bindaru's helper
 # (polkit asks for the password). Added repositories are HTTPS only and need signed packages.

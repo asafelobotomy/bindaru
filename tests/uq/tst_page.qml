@@ -17,6 +17,9 @@ Item {
         { name: "htop", version: "3.4.1-1", repo: "extra", source: "repo", description: "Interactive process viewer", installed: true },
         { name: "firefox", version: "142.0-1", repo: "extra", source: "repo", description: "Fast, private and safe web browser", installed: true }
     ]
+    /// The next repository install fails the way a system behind its package lists does.
+    property bool stale: false
+    readonly property string staleWhy: "An update is waiting for glibc: the package lists are newer than this system, and installing now would mix old and new packages. Upgrade the system in bindleUP, then try again."
     readonly property var found: [
         { name: "btop", version: "1.4.0-1", repo: "extra", source: "repo", description: "A monitor of resources", installed: false },
         { name: "htop", version: "3.4.1-1", repo: "extra", source: "repo", description: "Interactive process viewer", installed: true },
@@ -31,11 +34,11 @@ Item {
         id: fake
         commands: ({
                 installed: { code: 0, output: root.installedList },
-                config: { code: 0, output: { aur_enabled: true, aur_update_diff: true, aur_show_risky: true } },
+                config: { code: 0, output: { aur_enabled: true, aur_show_risky: true } },
                 search: { code: 0, output: root.found },
                 "review-aur": { code: 0, output: root.review },
                 "install-aur": { code: 0, output: null },
-                install: { code: 0, output: null },
+                install: () => root.stale ? { error: root.staleWhy } : { code: 0, output: null },
                 remove: { code: 0, output: null },
                 "config-set": { code: 0, output: { aur_enabled: false } },
                 repos: { code: 0, output: [
@@ -52,6 +55,7 @@ Item {
                 "scan-all": { code: 0, output: null }
             })
         events: ({
+                install: () => root.stale ? [{ event: "step", id: "repo-install", state: "start" }, { event: "failed", message: root.staleWhy, needs_upgrade: true }] : [],
                 "install-aur": [
                     { event: "step", id: "fetch-btop-git", state: "start" },
                     { event: "step", id: "fetch-btop-git", state: "done" },
@@ -151,6 +155,19 @@ Item {
             root.find(loader.item, i => i.objectName === "install-btop").clicked();
             wait(100);
             compare(fake.calls.filter(c => c[0] === "stream" && c[1] === "install").length, 1);
+        }
+
+        function test_a_system_behind_its_lists_is_sent_to_bindleup() {
+            root.stale = true;
+            search();
+            root.find(loader.item, i => i.objectName === "install-btop").clicked();
+            wait(100);
+            root.stale = false;
+            const open = root.find(loader.item, i => i.objectName === "failure-open-bindleup" && i.visible);
+            verify(open !== null, "the failure offers bindleUP");
+            open.clicked();
+            wait(30);
+            compare(fake.calls.filter(c => c[0] === "openApp").map(c => c[1]), ["bindleup.desktop"]);
         }
 
         function test_installed_tab_and_settings() {

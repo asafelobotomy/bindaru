@@ -8,8 +8,6 @@ pub struct Config {
     // ---- the AUR
     /// Search and install from the AUR at all.
     pub aur_enabled: bool,
-    /// Show a PKGBUILD diff for updates of packages already installed from the AUR.
-    pub aur_update_diff: bool,
     /// Offer AUR packages that are orphaned or flagged out of date in search results.
     pub aur_show_risky: bool,
     // ---- how the app list looks
@@ -43,7 +41,6 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             aur_enabled: true,
-            aur_update_diff: true,
             aur_show_risky: true,
             view: "list".into(),
             sort: "name".into(),
@@ -67,7 +64,6 @@ enum Kind {
 
 const KEYS: &[(&str, Kind)] = &[
     ("aur_enabled", Kind::Bool),
-    ("aur_update_diff", Kind::Bool),
     ("aur_show_risky", Kind::Bool),
     ("view", Kind::Words(&["list", "grid", "compact"])),
     (
@@ -88,13 +84,22 @@ const KEYS: &[(&str, Kind)] = &[
     ("scan_installs", Kind::Words(&["off", "aur", "all"])),
 ];
 
+/// `aur_update_diff`: bindaru installs and removes; updates (AUR ones too) are bindleUP's, so
+/// there never was an update here to show a diff for.
+const RETIRED: &[&str] = &["aur_update_diff"];
+
 pub fn key_names() -> Vec<&'static str> {
     KEYS.iter().map(|(k, _)| *k).collect()
 }
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
-        let c: Config = toml::from_str(text).map_err(|e| format!("config: {e}"))?;
+        let mut table: toml::Table = toml::from_str(text).map_err(|e| format!("config: {e}"))?;
+        // Keys older versions wrote that mean nothing now: dropped, not an error.
+        RETIRED.iter().for_each(|k| {
+            table.remove(*k);
+        });
+        let c: Config = table.try_into().map_err(|e| format!("config: {e}"))?;
         // A hand-edited file gets the same checks as `config set`.
         let mut checked = Config::default();
         for k in key_names() {
@@ -110,7 +115,6 @@ impl Config {
     pub fn get(&self, key: &str) -> Option<String> {
         Some(match key {
             "aur_enabled" => self.aur_enabled.to_string(),
-            "aur_update_diff" => self.aur_update_diff.to_string(),
             "aur_show_risky" => self.aur_show_risky.to_string(),
             "view" => self.view.clone(),
             "sort" => self.sort.clone(),
@@ -152,7 +156,6 @@ impl Config {
         let s = value.to_string();
         match key {
             "aur_enabled" => self.aur_enabled = b.unwrap(),
-            "aur_update_diff" => self.aur_update_diff = b.unwrap(),
             "aur_show_risky" => self.aur_show_risky = b.unwrap(),
             "sort_descending" => self.sort_descending = b.unwrap(),
             "show_inspector" => self.show_inspector = b.unwrap(),
@@ -190,6 +193,13 @@ mod tests {
         assert!(c.set("review_required", "false").is_err());
         assert!(Config::parse("review_required = false").is_err());
         assert!(Config::parse("view = \"cube\"").is_err());
+    }
+    #[test]
+    fn a_file_from_an_older_version_still_loads() {
+        let c = Config::parse("aur_enabled = false\naur_update_diff = true\n").unwrap();
+        assert!(!c.aur_enabled);
+        assert!(!c.to_toml().contains("aur_update_diff"));
+        assert!(Config::default().get("aur_update_diff").is_none());
     }
     #[test]
     fn every_key_has_a_default_that_validates() {

@@ -13,6 +13,9 @@ pub enum Request {
     Hello { version: String },
     /// `pacman -S --needed` for repo packages, one transaction.
     Install { names: Vec<String> },
+    /// `pacman -S --needed --asdeps`: repository packages an AUR build needs. Marked as
+    /// dependencies, so what only the build needed counts as left over afterwards.
+    InstallDeps { names: Vec<String> },
     /// `pacman -Rns`.
     Remove { names: Vec<String> },
     /// `pacman -U` of package files the user built under their bindaru build cache.
@@ -103,6 +106,24 @@ pub fn argv(req: &Request, staged: &[PathBuf]) -> Result<Vec<String>, String> {
             v.extend(["/usr/bin/pacman", "-S", "--needed", "--noconfirm", "--"].map(String::from));
             v.extend(names.iter().cloned());
         }
+        Request::InstallDeps { names } => {
+            check_names(names)?;
+            if names.is_empty() {
+                return Err("nothing to install".into());
+            }
+            v.extend(
+                [
+                    "/usr/bin/pacman",
+                    "-S",
+                    "--needed",
+                    "--asdeps",
+                    "--noconfirm",
+                    "--",
+                ]
+                .map(String::from),
+            );
+            v.extend(names.iter().cloned());
+        }
         Request::Remove { names } => {
             check_names(names)?;
             if names.is_empty() {
@@ -158,6 +179,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(a, ["/usr/bin/pacman", "-Rns", "--noconfirm", "--", "htop"]);
+        let d = argv(
+            &Request::InstallDeps {
+                names: vec!["fzf".into()],
+            },
+            &[],
+        )
+        .unwrap();
+        assert!(d.contains(&"--asdeps".to_string()) && d.last().unwrap() == "fzf");
     }
     #[test]
     fn files_must_be_in_the_users_build_cache() {

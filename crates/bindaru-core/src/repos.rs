@@ -106,7 +106,12 @@ fn origin_for(name: &str) -> &'static str {
 pub fn list(conf: &str, dropin: &str) -> Vec<Repo> {
     let mut out = Vec::new();
     parse_into(conf, &origin_for, &mut out);
+    let from = out.len();
     parse_into(dropin, &|_| "added", &mut out);
+    // pacman only reads the drop-in through its Include line. Without the line (pacman.conf was
+    // restored from a copy made before the repository was added), those repositories are off.
+    let included = conf.lines().any(|l| l.trim() == INCLUDE_LINE);
+    out[from..].iter_mut().for_each(|r| r.enabled &= included);
     out
 }
 
@@ -183,7 +188,9 @@ pub fn render_dropin(repos: &[NewRepo]) -> String {
 
 /// The repositories in a drop-in as `NewRepo`s (so add and remove start from what is there).
 pub fn parse_dropin(dropin: &str) -> Vec<NewRepo> {
-    list("", dropin)
+    let mut found = Vec::new();
+    parse_into(dropin, &|_| "added", &mut found);
+    found
         .into_iter()
         .filter(|r| r.enabled)
         .filter_map(|r| {
@@ -361,7 +368,16 @@ mod tests {
         let d = render_dropin(&rs);
         assert!(d.contains("SigLevel = Required DatabaseRequired"));
         assert_eq!(parse_dropin(&d), rs);
-        assert!(list("", &d).iter().all(|r| r.origin == "added"));
+        assert!(
+            list("", &d)
+                .iter()
+                .all(|r| r.origin == "added" && !r.enabled)
+        );
+        let conf = with_include("[options]\n").unwrap();
+        assert!(
+            list(&conf, &d).iter().all(|r| r.enabled),
+            "on once pacman.conf includes the drop-in"
+        );
     }
     #[test]
     fn include_line_is_added_once() {

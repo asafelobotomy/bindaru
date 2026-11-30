@@ -80,6 +80,13 @@ pub fn run(cmd: ReposCmd, json: bool, ndjson: bool) -> Result<(), exec::Failure>
                 "off" => false,
                 _ => return Err("state is on or off".to_string().into()),
             };
+            // Bindle's gaming set and anything 32-bit live in multilib: it stays on while
+            // they are installed.
+            if !on
+                && let Some(why) = bindaru_core::guard::in_use(&name, &sys::installed_from(&name))
+            {
+                return Err(why.into());
+            }
             (plan::set_official_repo(&name, on)?, dry_run)
         }
     };

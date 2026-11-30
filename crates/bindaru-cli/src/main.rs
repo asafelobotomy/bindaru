@@ -266,11 +266,23 @@ pub(crate) fn do_plan(
         )?;
         return scan_after_install(p, *json, *ndjson);
     }
+    // A preview says up front what running it would refuse.
+    let refusal = (p.action == "install")
+        .then(|| bindaru_core::guard::partial_upgrade(&sys::waiting_upgrades()))
+        .flatten();
     if *ndjson {
         p.steps.iter().for_each(emit);
     } else if *json {
-        emit(&plan::preview(p));
+        let mut preview = plan::preview(p);
+        if let Some(why) = &refusal {
+            preview.would_refuse = true;
+            preview.reason.clone_from(&why.message);
+        }
+        emit(&preview);
     } else {
+        if let Some(why) = &refusal {
+            println!("Would refuse: {}", why.message);
+        }
         for s in &p.steps {
             let who = if s.who == plan::Who::Root {
                 "root"

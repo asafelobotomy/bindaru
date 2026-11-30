@@ -2,6 +2,7 @@
 pub mod aur;
 pub mod config;
 pub mod failure;
+pub mod guard;
 pub mod icons;
 pub mod names;
 pub mod parse;

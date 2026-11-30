@@ -72,6 +72,9 @@ test("progress follows step events", () => {
   s = L.reduce(s, { event: "step", id: "fetch-x", state: "done" });
   assert.equal(s.steps[0].state, "done");
   assert.equal(L.reduce(s, "junk"), s);
+  assert.equal(s.needsUpgrade, false);
+  assert.equal(L.reduce(s, { event: "failed", message: "lists are newer", needs_upgrade: true }).needsUpgrade, true);
+  assert.equal(L.reduce(s, { event: "failed", message: "no network" }).needsUpgrade, false);
 });
 
 test("settings are read with defaults and out-of-range words ignored", () => {

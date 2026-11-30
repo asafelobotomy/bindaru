@@ -99,8 +99,9 @@ fn parse_args(json: &str) -> Option<Vec<String>> {
 impl Backend {
     fn open_bindleup(self: Pin<&mut Self>) {
         // A fixed command, so the page can't be made to start anything else. Reaped on a thread.
+        // `--detach`: its own session, and bindleup in a terminal where the window can't start.
         if let Ok(mut child) = Command::new("bindleup")
-            .arg("--gui")
+            .args(["--gui", "--detach"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

@@ -142,7 +142,7 @@ function viewOf(list, cfg, query) {
 
 function defaults() {
     return {
-        aur_enabled: true, aur_update_diff: true, aur_show_risky: true,
+        aur_enabled: true, aur_show_risky: true,
         view: "list", sort: "name", sort_descending: false, group_by: "none", density: "comfortable",
         show_inspector: true, search_in: "name-description", start_filter: "all",
         confirm_removals: true, show_dependencies: false, scan_installs: "aur"
