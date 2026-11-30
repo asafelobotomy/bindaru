@@ -30,7 +30,7 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.1.10" date="2026-11-30">
+    <release version="0.1.11" date="2026-11-30">
       <description><p>Works hand in hand with Bindle and bindleUP: no installs over waiting system updates (bindleUP goes first), AUR builds get what they need with the one password, multilib stays on while it is in use, and the setting about AUR updates, which bindaru never did, is gone.</p></description>
     </release>
     <release version="0.1.9" date="2026-11-22">
