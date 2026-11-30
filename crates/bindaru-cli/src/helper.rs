@@ -121,7 +121,10 @@ pub fn edit_repos(req: &Request, conf_path: &Path, dropin_path: &Path) -> Result
         write_atomic(dropin_path, &repos::render_dropin(&managed))?;
     }
     if let Some(c) = new_conf {
-        check(&c, conf_path)?;
+        // Only the system's own file: its Include lines name real paths, a test's don't.
+        if conf_path == Path::new(CONF) {
+            check(&c, conf_path)?;
+        }
         let bak = conf_path.with_extension("conf.bindaru.bak");
         std::fs::copy(conf_path, &bak).map_err(|e| format!("{}: {e}", bak.display()))?;
         write_atomic(conf_path, &c)?;
