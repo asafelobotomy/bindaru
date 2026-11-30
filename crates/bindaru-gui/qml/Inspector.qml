@@ -145,9 +145,13 @@ Rectangle {
                         model: ins.store.plan && ins.store.plan.doc && ins.store.plan.doc.changes ? ins.store.plan.doc.changes.slice(0, 20) : []
                         QQC2.Label {
                             required property var modelData
+                            // What goes with one of the system's own tools (uQ, Bindle, bindaru) stands out.
+                            readonly property bool headsUp: modelData.group === "Before you go on"
+                            objectName: headsUp ? "plan-heads-up" : ""
                             text: modelData.label + (modelData.detail ? " · " + modelData.detail : "")
                             wrapMode: Text.Wrap
-                            color: Theme.textMuted
+                            font.bold: headsUp
+                            color: headsUp ? Theme.text : Theme.textMuted
                             Layout.fillWidth: true
                         }
                     }

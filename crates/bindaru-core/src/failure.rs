@@ -11,6 +11,17 @@ pub struct Explained {
 }
 
 const UPGRADE: &str = "Upgrade the system in bindleUP, then try again.";
+const UPGRADE_BY_HAND: &str = "Upgrade the system first (`sudo pacman -Syu`), then try again.";
+
+impl Explained {
+    /// The same reason for a system without bindleUP (Bindle isn't installed): the upgrade is
+    /// pacman's, and there is no window to open.
+    pub fn without_bindleup(mut self) -> Explained {
+        self.message = self.message.replace(UPGRADE, UPGRADE_BY_HAND);
+        self.needs_upgrade = false;
+        self
+    }
+}
 
 /// `scummvm-2026.4.0-1-x86_64.pkg.tar.zst` -> `scummvm 2026.4.0-1`.
 fn package_of(file: &str) -> String {

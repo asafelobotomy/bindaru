@@ -253,7 +253,27 @@ pub fn handle(
     }
 }
 
+/// Bindle's root helper holds this lock while an apply, an undo or a bindleUP run changes the
+/// system (`bindle-run`'s `LOCK`). bindaru's helper takes it for as long as it runs, so the two
+/// never change packages at the same time, whichever started first.
+const FAMILY_LOCK: &str = "/var/lib/bindle/lock";
+const FAMILY_BUSY: &str =
+    "Bindle or bindleUP is changing the system right now. Try again when it has finished.";
+
+/// The lock, held until the returned file closes. `Ok(None)`: no Bindle on this system (nothing
+/// to wait for). `Err`: Bindle's helper holds it.
+pub fn family_lock(path: &Path) -> Result<Option<std::fs::File>, String> {
+    let Ok(file) = std::fs::OpenOptions::new().write(true).open(path) else {
+        return Ok(None);
+    };
+    match file.try_lock() {
+        Err(std::fs::TryLockError::WouldBlock) => Err(FAMILY_BUSY.into()),
+        _ => Ok(Some(file)),
+    }
+}
+
 pub fn main() -> Result<(), String> {
+    let lock = family_lock(Path::new(FAMILY_LOCK));
     let uid = std::env::var("PKEXEC_UID")
         .ok()
         .and_then(|u| u.parse().ok());
@@ -262,6 +282,11 @@ pub fn main() -> Result<(), String> {
     let mut out = std::io::stdout();
     for line in stdin.lock().lines() {
         let line = line.map_err(|e| e.to_string())?;
+        if let Err(message) = &lock {
+            let message = message.clone();
+            send(&mut out, &Event::Error { message });
+            continue;
+        }
         match serde_json::from_str::<Request>(&line) {
             Ok(req) => handle(&req, uid, &passwd, Path::new(STAGE), &mut Real, &mut out),
             Err(e) => send(

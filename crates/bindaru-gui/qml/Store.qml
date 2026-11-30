@@ -234,7 +234,10 @@ QtObject {
                 return;
             }
             store.plan = { action: action, name: pkg.name, doc: r.output };
-            if (action === "remove" && !store.config.confirm_removals)
+            // Skipping the question is for ordinary removals: one that takes uQ, Bindle or
+            // bindaru with it always asks.
+            const headsUp = ((r.output || {}).changes || []).some(c => c.group === "Before you go on");
+            if (action === "remove" && !store.config.confirm_removals && !headsUp)
                 confirmPlan();
         });
     }

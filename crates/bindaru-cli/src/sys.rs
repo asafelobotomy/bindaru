@@ -189,3 +189,46 @@ pub fn missing_build_needs(pkg: &str, dir: &std::path::Path) -> Result<Vec<Strin
         None => Ok(missing),
     }
 }
+
+/// Installed packages that own a kernel image (`/usr/lib/modules/<version>/vmlinuz`).
+pub fn kernels() -> Vec<String> {
+    let images: Vec<String> = std::fs::read_dir("/usr/lib/modules")
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|e| e.path().join("vmlinuz"))
+        .filter(|p| p.is_file())
+        .map(|p| p.display().to_string())
+        .collect();
+    if images.is_empty() {
+        return vec![];
+    }
+    let mut args = vec!["-Qqo", "--"];
+    args.extend(images.iter().map(String::as_str));
+    let mut names: Vec<String> = out("/usr/bin/pacman", &args)
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_string)
+        .filter(|n| is_valid_pkg_name(n))
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// `-jN` for a build when neither the environment nor makepkg.conf chose: makepkg builds on one
+/// core by default. The same rule Bindle's AUR builds follow.
+pub fn parallel_make() -> Option<String> {
+    if std::env::var_os("MAKEFLAGS").is_some() {
+        return None;
+    }
+    let conf = std::fs::read_to_string("/etc/makepkg.conf").unwrap_or_default();
+    if conf
+        .lines()
+        .any(|l| l.trim_start().starts_with("MAKEFLAGS="))
+    {
+        return None;
+    }
+    let n = std::thread::available_parallelism().map_or(1, |n| n.get());
+    (n > 1).then(|| format!("-j{n}"))
+}

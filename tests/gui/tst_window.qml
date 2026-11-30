@@ -60,6 +60,9 @@ Item {
                 "info --json": { code: 0, out: JSON.stringify({ package: Object.assign({}, root.installedList[0], { url: "https://www.mozilla.org", licenses: ["MPL-2.0"], depends: ["gtk3", "libxt", "dbus-glib", "nss>=3.100", "mozilla-common", "ffmpeg", "libpulse", "alsa-lib", "libx11", "libxcb", "libxrandr", "sh"], opt_depends: ["hunspell-en_us: Spell checking, American English", "libnotify: Notification integration", "pulseaudio: Audio support", "xdg-desktop-portal: Screensharing with Wayland"], required_by: ["browserpass-firefox", "firefox-i18n-en-us"], optional_for: ["xdg-utils"], provides: ["www-browser"], download_size: "70.10 MiB" }), aur: null }), err: "" },
                 "review --json --aur": { code: 0, out: JSON.stringify(root.review), err: "" },
                 "install --dry-run --json": { code: 0, out: JSON.stringify({ summary: "1 change", changes: [{ group: "Installed from the repositories", label: "btop", detail: "and the packages it needs", reversible: true }] }), err: "" },
+                "remove --dry-run --json firefox": { code: 0, out: JSON.stringify({ summary: "1 change", changes: [{ group: "Before you go on", label: "uq", detail: "uQ is the desktop: its bar, launcher and Settings go with it", reversible: true }, { group: "Removed", label: "uq", detail: "with its settings and any packages nothing else needs", reversible: true }] }), err: "" },
+                "remove --dry-run --json": { code: 0, out: JSON.stringify({ summary: "1 change", changes: [{ group: "Removed", label: "htop", detail: "with its settings and any packages nothing else needs", reversible: true }] }), err: "" },
+                "remove --ndjson": { code: 0, out: "", err: "" },
                 "install --aur --ndjson": { code: 0, out: "", err: "" },
                 "install --ndjson": { code: 1, out: "", err: "bindaru: The package lists are out of date: btop 1.4.0-1 is no longer on the mirrors. Upgrade the system in bindleUP, then try again.\n" },
                 "repos add": { code: 0, out: "", err: "" }
@@ -285,6 +288,26 @@ Item {
             named("confirm-plan").clicked();
             wait(150);
             compare(fake.calls.filter(c => c[0] === "stream").length, 1);
+        }
+
+        function test_removing_one_of_the_systems_tools_always_asks_and_says_what_goes() {
+            // "Ask before removing" is off: an ordinary removal runs at once...
+            store.config = Object.assign({}, root.config, { confirm_removals: false });
+            store.ask("remove", { name: "htop" });
+            wait(150);
+            compare(store.plan, null);
+            compare(fake.calls.filter(c => c[0] === "stream").length, 1);
+            // ...but one that takes a tool the system is looked after with still asks first.
+            store.select("firefox");
+            wait(100);
+            store.ask("remove", { name: "firefox" });
+            wait(150);
+            verify(store.plan !== null, "the confirmation stays");
+            const note = named("plan-heads-up");
+            verify(note !== null && note.visible && note.text.indexOf("uQ is the desktop") >= 0);
+            compare(fake.calls.filter(c => c[0] === "stream").length, 1, "nothing more ran");
+            shot("remove-heads-up");
+            store.plan = null;
         }
 
         function test_a_stale_system_explains_itself_and_offers_bindleup() {

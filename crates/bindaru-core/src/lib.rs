@@ -4,6 +4,7 @@ pub mod config;
 pub mod failure;
 pub mod guard;
 pub mod icons;
+pub mod keep;
 pub mod names;
 pub mod parse;
 pub mod pkg;

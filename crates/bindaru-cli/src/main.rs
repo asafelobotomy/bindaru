@@ -1,6 +1,7 @@
 //! `bindaru`: the CLI of the pacman and AUR store. Follows the uQ app contract:
 //! `config show|set`, `--dry-run --json`, `--ndjson` (one JSON event per line).
 mod cfg;
+mod checks;
 mod exec;
 mod helper;
 mod icons_cmd;
@@ -267,9 +268,7 @@ pub(crate) fn do_plan(
         return scan_after_install(p, *json, *ndjson);
     }
     // A preview says up front what running it would refuse.
-    let refusal = (p.action == "install")
-        .then(|| bindaru_core::guard::partial_upgrade(&sys::waiting_upgrades()))
-        .flatten();
+    let refusal = checks::refusal(p);
     if *ndjson {
         p.steps.iter().for_each(emit);
     } else if *json {
