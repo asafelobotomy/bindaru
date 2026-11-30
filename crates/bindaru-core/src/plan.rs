@@ -335,7 +335,22 @@ pub fn preview(plan: &Plan) -> Preview {
             ));
         }
     }
-    let summary = match changes.len() {
+    // What goes with one of the system's own tools comes first, before the list.
+    if let Some(step) = plan.steps.iter().find(|s| s.id == "remove") {
+        let warn = crate::keep::warnings(&names_of(step));
+        let first = warn.into_iter().map(|(n, lost)| Change {
+            group: "Before you go on".into(),
+            label: n,
+            detail: lost,
+            reversible: true,
+        });
+        changes.splice(0..0, first);
+    }
+    let removed = changes
+        .iter()
+        .filter(|c| c.group != "Before you go on")
+        .count();
+    let summary = match removed {
         1 => "1 change".to_string(),
         n => format!("{n} changes"),
     };
@@ -403,5 +418,14 @@ mod tests {
         let r = preview(&remove(&v(&["htop", "btop"])).unwrap());
         assert_eq!(r.summary, "2 changes");
         assert!(!r.would_refuse);
+    }
+    #[test]
+    fn removing_one_of_the_systems_tools_says_so_first() {
+        let r = preview(&remove(&v(&["htop", "bindle"])).unwrap());
+        assert_eq!(r.changes[0].group, "Before you go on");
+        assert_eq!(r.changes[0].label, "bindle");
+        assert!(r.changes[0].detail.contains("bindleUP goes with Bindle"));
+        assert_eq!(r.summary, "2 changes", "the note isn't a change");
+        assert_eq!(r.changes.len(), 3);
     }
 }

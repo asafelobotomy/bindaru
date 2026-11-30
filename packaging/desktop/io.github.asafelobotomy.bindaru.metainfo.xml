@@ -30,7 +30,13 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.13" date="2026-11-30">
+      <description><p>Never changes packages while Bindle or bindleUP is at work (one shared lock). Won't remove Arch's base or the only kernel, and says what goes with uQ, Bindle or bindaru before removing one. AUR recipes download with a second try and a fallback, as in Bindle. Without bindleUP installed, messages name pacman instead.</p></description>
+    </release>
     <release version="0.1.12" date="2026-11-30">
+      <description><p>pacman.conf is written to disk in full before it replaces the old one, so a crash or power cut can't leave it empty.</p></description>
+    </release>
+    <release version="0.1.11" date="2026-11-30">
       <description><p>Works hand in hand with Bindle and bindleUP: no installs over waiting system updates (bindleUP goes first), AUR builds get what they need with the one password, multilib stays on while it is in use, and the setting about AUR updates, which bindaru never did, is gone.</p></description>
     </release>
     <release version="0.1.9" date="2026-11-22">

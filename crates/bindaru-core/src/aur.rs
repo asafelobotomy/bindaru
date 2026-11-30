@@ -110,9 +110,56 @@ pub fn flags(a: &AurInfo, now: i64) -> Vec<Flag> {
     f
 }
 
+/// Where a package's recipe is cloned from, in order (arguments for `git clone`): the AUR, the
+/// AUR again, then Arch's GitHub copy of it, which has one branch per package.
+pub fn clone_sources(pkg: &str) -> Vec<Vec<String>> {
+    let aur = vec![
+        "--".to_string(),
+        format!("https://aur.archlinux.org/{pkg}.git"),
+    ];
+    let github = vec![
+        "--branch".into(),
+        pkg.to_string(),
+        "--single-branch".into(),
+        "--".into(),
+        "https://github.com/archlinux/aur.git".into(),
+    ];
+    vec![aur.clone(), aur, github]
+}
+
+/// A built file to install for `pkg`: a package file, but not its `-debug` split (makepkg makes
+/// one when `debug` is on in makepkg.conf; nobody asked for it).
+pub fn is_built_package(file: &str, pkg: &str) -> bool {
+    crate::protocol::is_package_file(file) && !file.starts_with(&format!("{pkg}-debug-"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recipes_come_from_the_aur_then_its_github_copy() {
+        let s = clone_sources("paru-bin");
+        assert_eq!(s.len(), 3);
+        assert_eq!(s[0], s[1]);
+        assert_eq!(
+            s[0].last().unwrap(),
+            "https://aur.archlinux.org/paru-bin.git"
+        );
+        assert!(s[2].contains(&"paru-bin".to_string()));
+        assert_eq!(s[2].last().unwrap(), "https://github.com/archlinux/aur.git");
+    }
+    #[test]
+    fn debug_splits_are_not_installed() {
+        assert!(is_built_package(
+            "paru-bin-2.0-1-x86_64.pkg.tar.zst",
+            "paru-bin"
+        ));
+        assert!(!is_built_package(
+            "paru-bin-debug-2.0-1-x86_64.pkg.tar.zst",
+            "paru-bin"
+        ));
+        assert!(!is_built_package("PKGBUILD", "paru-bin"));
+    }
     const J: &str = r#"{"version":5,"type":"multiinfo","resultcount":1,"results":[{"Name":"paru-bin","PackageBase":"paru-bin","Version":"2.0.4-1","Description":"AUR helper","Maintainer":null,"NumVotes":3,"Popularity":0.01,"OutOfDate":1700000000,"FirstSubmitted":1700000000,"LastModified":1700000500,"Depends":["git"]}]}"#;
     #[test]
     fn parses_and_flags() {

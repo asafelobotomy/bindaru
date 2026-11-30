@@ -239,3 +239,22 @@ fn a_replaced_file_keeps_its_permissions_and_leaves_no_temp_file() {
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn the_helper_waits_for_bindle_and_holds_bindle_off() {
+    let dir = std::env::temp_dir().join(format!("bindaru-lock-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("lock");
+    assert!(
+        matches!(family_lock(&path), Ok(None)),
+        "no Bindle here: nothing to wait for"
+    );
+    std::fs::write(&path, "").unwrap();
+    let held = family_lock(&path).unwrap().expect("free: taken");
+    // Bindle's helper (another open file on the lock) finds it taken, and the other way round.
+    let e = family_lock(&path).unwrap_err();
+    assert!(e.starts_with("Bindle or bindleUP is changing the system"));
+    drop(held);
+    assert!(family_lock(&path).unwrap().is_some());
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -14,7 +14,11 @@ How they meet: bindaru never upgrades. When the package lists are newer than the
 repository change, or an interrupted upgrade), it refuses to install and sends you to bindleUP,
 because installing then would mix old and new packages. What an AUR build needed is installed as a
 dependency, so bindleUP clears it with the other leftovers. What you remove here stays removed:
-Bindle notes it as your choice and neither reports it missing nor brings it back. The full map is in
+Bindle notes it as your choice and neither reports it missing nor brings it back. bindaru's helper
+takes the lock Bindle's helper holds, so the two never change packages at the same time: whichever
+started second says the other is at work. bindleUP updates the AUR packages installed here even
+without paru or yay (it builds them the way bindaru does). bindaru will not remove `base` or the only
+kernel, and before it removes `uq`, `bindle` or itself the confirmation says what goes with it. The full map is in
 Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs/FAMILY.md).
 
 ## Design (decided 2026-11-16)
@@ -33,7 +37,7 @@ Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs
 
 ## Status
 
-v0.1.12: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
+v0.1.13: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
 the root helper (`pkexec bindaru helper`, polkit action in `packaging/polkit/`), the window
 (`bindaru-gui`: sidebar, header search, list/grid/compact view, inspector, repositories, scan and
 settings pages; Kirigami 6, coloured by uQ's theme tokens when uQ is running) and the uQ Settings page.

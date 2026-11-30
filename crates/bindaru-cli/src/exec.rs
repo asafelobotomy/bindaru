@@ -132,23 +132,34 @@ pub fn recipe_hash(dir: &Path) -> Result<(String, String, String), String> {
     Ok((hash, text.clone(), text))
 }
 
-/// Download an AUR recipe fresh into the build cache; returns its folder.
+/// Download an AUR recipe fresh into the build cache; returns its folder. The AUR drops
+/// connections when it is busy, so it gets a second try, then Arch's GitHub copy of the AUR (one
+/// branch per package, the same commits): the same order Bindle downloads recipes in. Whatever
+/// arrives is what the review shows.
 pub fn fetch(pkg: &str) -> Result<PathBuf, String> {
     let dir = cache_dir(pkg)?;
-    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.parent().expect("has parent")).map_err(|e| e.to_string())?;
-    let url = format!("https://aur.archlinux.org/{pkg}.git");
-    let st = Command::new("/usr/bin/git")
-        .args(["clone", "--depth", "1", "--", &url])
-        .arg(&dir)
-        .stdout(Stdio::null())
-        .status()
-        .map_err(|e| format!("git: {e}"))?;
-    if st.success() {
-        Ok(dir)
-    } else {
-        Err(format!("could not download {pkg} from the AUR"))
+    let sources = bindaru_core::aur::clone_sources(pkg);
+    for (i, src) in sources.iter().enumerate() {
+        if i > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(3 * i as u64));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        let st = Command::new("/usr/bin/git")
+            .args(["clone", "--quiet", "--depth", "1"])
+            .args(src)
+            .arg(&dir)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|e| format!("git: {e}"))?;
+        if st.success() {
+            return Ok(dir);
+        }
     }
+    Err(format!(
+        "could not download {pkg} from the AUR or its GitHub copy; check the network and try again"
+    ))
 }
 
 fn say(o: &Opts, step: &Step, state: &str, detail: &str) {
@@ -195,9 +206,7 @@ pub fn refuse(o: &Opts, why: &failure::Explained) -> Failure {
 }
 
 pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
-    if plan.action == "install"
-        && let Some(why) = bindaru_core::guard::partial_upgrade(&crate::sys::waiting_upgrades())
-    {
+    if let Some(why) = crate::checks::refusal(plan) {
         return Err(refuse(o, &why));
     }
     let mut helper: Option<Helper> = None;
@@ -239,17 +248,19 @@ pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
                     return Err("refusing to build as root".to_string().into());
                 }
                 let dir = cache_dir(pkg_of(step, "build-"))?;
-                let st = Command::new("/usr/bin/makepkg")
-                    .arg("--noconfirm")
-                    .current_dir(&dir)
-                    .status()
-                    .map_err(|e| format!("makepkg: {e}"))?;
+                let mut make = Command::new("/usr/bin/makepkg");
+                make.arg("--noconfirm").current_dir(&dir);
+                if let Some(flags) = crate::sys::parallel_make() {
+                    make.env("MAKEFLAGS", flags);
+                }
+                let st = make.status().map_err(|e| format!("makepkg: {e}"))?;
                 if !st.success() {
                     return Err("the build failed".to_string().into());
                 }
             }
             ("install", Who::Root) if step.id.starts_with("install-") => {
-                let dir = cache_dir(pkg_of(step, "install-"))?;
+                let pkg = pkg_of(step, "install-");
+                let dir = cache_dir(pkg)?;
                 let paths: Vec<String> = std::fs::read_dir(&dir)
                     .map_err(|e| e.to_string())?
                     .filter_map(Result::ok)
@@ -257,7 +268,7 @@ pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
                     .filter(|p| {
                         p.file_name()
                             .and_then(|n| n.to_str())
-                            .is_some_and(bindaru_core::protocol::is_package_file)
+                            .is_some_and(|n| bindaru_core::aur::is_built_package(n, pkg))
                     })
                     .map(|p| p.display().to_string())
                     .collect();
@@ -293,7 +304,7 @@ fn send(
         lines.push(l.to_string());
         out(l)
     });
-    result.map_err(|e| match failure::explain(&lines) {
+    result.map_err(|e| match failure::explain(&lines).map(crate::checks::worded) {
         Some(x) => {
             if o.ndjson {
                 println!(

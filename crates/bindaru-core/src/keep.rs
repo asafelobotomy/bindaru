@@ -1,0 +1,94 @@
+//! What a removal would take with it. bindaru removes any single package, but two removals leave
+//! a system that no longer starts (Arch's `base`, the only kernel): those it refuses. Removing one
+//! of the tools the system is looked after with (uQ, Bindle with bindleUP, bindaru itself) is the
+//! user's call: the confirmation says first what goes with it.
+
+/// Why these packages can't be removed here, or `None`. `kernels`: installed packages that own a
+/// kernel image (`/usr/lib/modules/*/vmlinuz`).
+pub fn refuses(names: &[String], kernels: &[String]) -> Option<String> {
+    if names.iter().any(|n| n == "base") {
+        return Some(
+            "base is Arch itself: without it the system doesn't start. bindaru doesn't remove it."
+                .into(),
+        );
+    }
+    let going: Vec<&str> = kernels
+        .iter()
+        .filter(|k| names.contains(k))
+        .map(String::as_str)
+        .collect();
+    if going.is_empty() || going.len() < kernels.len() {
+        return None;
+    }
+    Some(if going.len() == 1 {
+        format!(
+            "{} is the only kernel installed: without it the system doesn't start. Install another kernel first.",
+            going[0]
+        )
+    } else {
+        format!(
+            "{} are all the kernels installed: without one the system doesn't start. Keep one of them.",
+            going.join(", ")
+        )
+    })
+}
+
+/// What goes with a package the system is looked after with, as (package, what is lost).
+pub fn warnings(names: &[String]) -> Vec<(String, String)> {
+    let lost = |n: &str| match n {
+        "uq" => Some("uQ is the desktop: its bar, launcher and Settings go with it"),
+        "bindle" => Some(
+            "bindleUP goes with Bindle: nothing updates this system and its apps until Bindle is back",
+        ),
+        "bindaru" => Some("this is the store you are using: it is gone once this is done"),
+        _ => None,
+    };
+    names
+        .iter()
+        .filter_map(|n| lost(n).map(|l| (n.clone(), l.to_string())))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn the_system_keeps_what_it_starts_with() {
+        let kernels = v(&["linux-zen", "linux-lts"]);
+        assert!(
+            refuses(&v(&["base"]), &kernels)
+                .unwrap()
+                .starts_with("base is Arch itself")
+        );
+        assert_eq!(
+            refuses(&v(&["linux-zen"]), &kernels),
+            None,
+            "another kernel stays"
+        );
+        assert!(
+            refuses(&v(&["linux-zen", "linux-lts"]), &kernels)
+                .unwrap()
+                .starts_with("linux-zen, linux-lts are all the kernels")
+        );
+        assert!(
+            refuses(&v(&["linux"]), &v(&["linux"]))
+                .unwrap()
+                .starts_with("linux is the only kernel installed")
+        );
+        assert_eq!(refuses(&v(&["htop"]), &kernels), None);
+        assert_eq!(refuses(&v(&["htop"]), &[]), None);
+    }
+
+    #[test]
+    fn removing_a_family_tool_says_what_goes_with_it() {
+        let w = warnings(&v(&["htop", "bindle", "uq", "bindaru"]));
+        assert_eq!(w.len(), 3);
+        assert_eq!(w[0].0, "bindle");
+        assert!(w[0].1.contains("bindleUP goes with Bindle"));
+        assert!(warnings(&v(&["htop"])).is_empty());
+    }
+}
