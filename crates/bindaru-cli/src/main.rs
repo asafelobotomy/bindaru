@@ -8,6 +8,7 @@ mod icons_cmd;
 mod repos_cmd;
 mod scan_cmd;
 mod sys;
+mod uq_fs;
 
 use bindaru_core::{config::Config, plan, review};
 use clap::{Parser, Subcommand};

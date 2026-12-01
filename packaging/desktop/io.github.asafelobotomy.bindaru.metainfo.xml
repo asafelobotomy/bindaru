@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.14" date="2026-12-01">
+      <description><p>pacman.conf and bindaru's own files are written with the code shared by all uQ apps. No change in behaviour.</p></description>
+    </release>
     <release version="0.1.13" date="2026-11-30">
       <description><p>Never changes packages while Bindle or bindleUP is at work (one shared lock). Won't remove Arch's base or the only kernel, and says what goes with uQ, Bindle or bindaru before removing one. AUR recipes download with a second try and a fallback, as in Bindle. Without bindleUP installed, messages name pacman instead.</p></description>
     </release>

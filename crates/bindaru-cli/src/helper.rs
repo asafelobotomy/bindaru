@@ -153,36 +153,10 @@ fn check(text: &str, conf_path: &Path) -> Result<(), String> {
 }
 
 /// Replace `path` with `text` so a crash or power cut leaves the old file or the new one, never
-/// an empty one: a temp file of this process beside it, synced, renamed over it, and the folder
-/// synced. An existing file keeps its permissions.
+/// an empty one (uQ's uq-fs: temp file, sync, rename, folder sync; the file keeps its permissions).
 fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
-    let tmp = path.with_extension(format!("bindaru.{}.tmp", std::process::id()));
-    let mode = std::fs::metadata(path)
-        .map(|m| m.permissions().mode() & 0o7777)
-        .ok();
-    let written = (|| {
-        let _ = std::fs::remove_file(&tmp);
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
-        file.write_all(text.as_bytes())?;
-        if let Some(mode) = mode {
-            file.set_permissions(std::fs::Permissions::from_mode(mode))?;
-        }
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&tmp, path)
-    })();
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(format!("{}: {e}", path.display()));
-    }
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::File::open(dir).and_then(|d| d.sync_all());
-    }
-    Ok(())
+    crate::uq_fs::write_atomic(path, text.as_bytes())
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Handle one request. `uid` is the invoking user (pkexec sets `PKEXEC_UID`).
