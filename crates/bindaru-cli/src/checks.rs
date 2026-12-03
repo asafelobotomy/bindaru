@@ -31,12 +31,24 @@ pub fn refusal(plan: &Plan) -> Option<Explained> {
                 .steps
                 .iter()
                 .filter_map(|s| match &s.request {
-                    Some(Request::Remove { names }) => Some(names.clone()),
+                    Some(Request::Remove { names, .. }) => Some(names.clone()),
                     _ => None,
                 })
                 .flatten()
                 .collect();
-            keep::refuses(&names, &crate::sys::kernels()).map(|message| Explained {
+            let typed: Vec<String> = plan
+                .steps
+                .iter()
+                .filter_map(|s| match &s.request {
+                    Some(Request::Remove { typed, .. }) => Some(typed.clone()),
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            let held = keep::held(&crate::sys::held_packages(), &names);
+            let stop = keep::refuses(&names, &crate::sys::kernels())
+                .or_else(|| keep::needs_typing(&held, &typed));
+            stop.map(|message| Explained {
                 message,
                 needs_upgrade: false,
             })

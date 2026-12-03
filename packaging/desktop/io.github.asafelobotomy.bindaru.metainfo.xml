@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.15" date="2026-12-03">
+      <description><p>A package pacman holds (HoldPkg, such as oysterAV once Bindle has set it up) is removed only after you type its name: bindaru remove NAME --type-name NAME. Removing oysterAV says first what goes with it.</p></description>
+    </release>
     <release version="0.1.14" date="2026-12-01">
       <description><p>pacman.conf and bindaru's own files are written with the code shared by all uQ apps. No change in behaviour.</p></description>
     </release>

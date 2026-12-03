@@ -142,13 +142,13 @@ pub fn install(repo: &[String], aur: &[String]) -> Result<Plan, String> {
 }
 
 /// Remove packages with their now-unneeded dependencies and their own config (`-Rns`).
-pub fn remove(names: &[String]) -> Result<Plan, String> {
-    check_names(names)?;
-    if names.is_empty() {
-        return Err("nothing to remove".into());
-    }
-    let mut argv = s(&["/usr/bin/pacman", "-Rns", "--noconfirm", "--"]);
-    argv.extend(names.iter().cloned());
+/// `typed`: held packages confirmed by typing their names (`keep::needs_typing`).
+pub fn remove(names: &[String], typed: &[String]) -> Result<Plan, String> {
+    let request = Request::Remove {
+        names: names.to_vec(),
+        typed: typed.to_vec(),
+    };
+    let argv = crate::protocol::argv(&request, &[])?;
     Ok(finish(
         "remove",
         vec![Step {
@@ -157,9 +157,7 @@ pub fn remove(names: &[String]) -> Result<Plan, String> {
             title: format!("Remove {}", names.join(", ")),
             argv,
             needs_review: false,
-            request: Some(Request::Remove {
-                names: names.to_vec(),
-            }),
+            request: Some(request),
         }],
     ))
 }
@@ -407,7 +405,7 @@ mod tests {
     #[test]
     fn bad_names_never_reach_argv() {
         assert!(install(&v(&["--overwrite=*"]), &[]).is_err());
-        assert!(remove(&v(&["a;b"])).is_err());
+        assert!(remove(&v(&["a;b"]), &[]).is_err());
         assert!(install(&[], &[]).is_err());
     }
     #[test]
@@ -415,13 +413,13 @@ mod tests {
         let p = preview(&install(&v(&["htop"]), &v(&["paru-bin"])).unwrap());
         assert_eq!(p.changes.len(), 2);
         assert_eq!(p.changes[1].group, "Built from the AUR and installed");
-        let r = preview(&remove(&v(&["htop", "btop"])).unwrap());
+        let r = preview(&remove(&v(&["htop", "btop"]), &[]).unwrap());
         assert_eq!(r.summary, "2 changes");
         assert!(!r.would_refuse);
     }
     #[test]
     fn removing_one_of_the_systems_tools_says_so_first() {
-        let r = preview(&remove(&v(&["htop", "bindle"])).unwrap());
+        let r = preview(&remove(&v(&["htop", "bindle"]), &[]).unwrap());
         assert_eq!(r.changes[0].group, "Before you go on");
         assert_eq!(r.changes[0].label, "bindle");
         assert!(r.changes[0].detail.contains("bindleUP goes with Bindle"));
