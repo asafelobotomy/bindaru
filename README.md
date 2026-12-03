@@ -18,7 +18,7 @@ Bindle notes it as your choice and neither reports it missing nor brings it back
 takes the lock Bindle's helper holds, so the two never change packages at the same time: whichever
 started second says the other is at work. bindleUP updates the AUR packages installed here even
 without paru or yay (it builds them the way bindaru does). bindaru will not remove `base` or the only
-kernel, and before it removes `uq`, `bindle` or itself the confirmation says what goes with it. The full map is in
+kernel, and before it removes `uq`, `bindle`, `oysterav` or itself the confirmation says what goes with it. A package pacman holds (`HoldPkg`: pacman, glibc, and oysterAV once Bindle set it up) goes only after you type its name: `bindaru remove NAME --type-name NAME`. The full map is in
 Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs/FAMILY.md).
 
 ## Design (decided 2026-11-16)
@@ -37,7 +37,7 @@ Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs
 
 ## Status
 
-v0.1.14: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
+v0.1.15: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
 the root helper (`pkexec bindaru helper`, polkit action in `packaging/polkit/`), the window
 (`bindaru-gui`: sidebar, header search, list/grid/compact view, inspector, repositories, scan and
 settings pages; Kirigami 6, coloured by uQ's theme tokens when uQ is running) and the uQ Settings page.

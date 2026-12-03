@@ -4,8 +4,22 @@ use super::*;
 
 struct Fake(Vec<Vec<String>>);
 impl Runner for Fake {
-    fn run(&mut self, argv: &[String], out: &mut dyn FnMut(String)) -> Result<Option<i32>, String> {
+    fn run(
+        &mut self,
+        argv: &[String],
+        input: &str,
+        out: &mut dyn FnMut(String),
+    ) -> Result<Option<i32>, String> {
         self.0.push(argv.to_vec());
+        if argv[0].ends_with("pacman-conf") {
+            for l in ["pacman", "glibc", "oysterav"] {
+                out(l.into());
+            }
+            return Ok(Some(0));
+        }
+        if !input.is_empty() {
+            self.0.push(vec![format!("typed:{input}")]);
+        }
         out("working".into());
         Ok(Some(0))
     }
@@ -162,6 +176,7 @@ fn bad_request_runs_nothing() {
     handle(
         &Request::Remove {
             names: vec!["-rf".into()],
+            typed: vec![],
         },
         None,
         "",
@@ -257,4 +272,24 @@ fn the_helper_waits_for_bindle_and_holds_bindle_off() {
     drop(held);
     assert!(family_lock(&path).unwrap().is_some());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_held_package_goes_only_with_its_name_typed() {
+    let remove = |typed: &[&str]| {
+        let (mut f, mut out) = (Fake(vec![]), Vec::new());
+        let req = Request::Remove {
+            names: vec!["oysterav".into()],
+            typed: typed.iter().map(|s| s.to_string()).collect(),
+        };
+        handle(&req, None, "", Path::new("/nonexistent"), &mut f, &mut out);
+        (f.0, events(&out))
+    };
+    let (ran, ev) = remove(&[]);
+    assert_eq!(ran.len(), 1, "only the HoldPkg lookup ran: {ran:?}");
+    assert!(matches!(&ev[0], Event::Error { message } if message.contains("--type-name oysterav")));
+    let (ran, ev) = remove(&["oysterav"]);
+    assert_eq!(ran[1], ["/usr/bin/pacman", "-Rns", "--", "oysterav"]);
+    assert_eq!(ran[2], ["typed:y\ny\n"]);
+    assert!(matches!(ev.last(), Some(Event::Done { ok: true, .. })));
 }

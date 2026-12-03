@@ -10,24 +10,42 @@ const STAGE: &str = "/var/lib/bindaru/stage";
 
 /// Runs a command and reports its output lines; abstracted so tests need no root or pacman.
 pub trait Runner {
-    fn run(&mut self, argv: &[String], out: &mut dyn FnMut(String)) -> Result<Option<i32>, String>;
+    /// `input`: what to type into the command's questions (empty: it gets none to read).
+    fn run(
+        &mut self,
+        argv: &[String],
+        input: &str,
+        out: &mut dyn FnMut(String),
+    ) -> Result<Option<i32>, String>;
 }
 
 pub struct Real;
 
 impl Runner for Real {
-    fn run(&mut self, argv: &[String], out: &mut dyn FnMut(String)) -> Result<Option<i32>, String> {
+    fn run(
+        &mut self,
+        argv: &[String],
+        input: &str,
+        out: &mut dyn FnMut(String),
+    ) -> Result<Option<i32>, String> {
         // pacman's stderr is merged into stdout through the shell-less `2>&1` equivalent below.
         let mut child = Command::new(&argv[0])
             .args(&argv[1..])
             .env_clear()
             .env("LC_ALL", "C")
             .env("PATH", "/usr/bin")
-            .stdin(Stdio::null())
+            .stdin(if input.is_empty() {
+                Stdio::null()
+            } else {
+                Stdio::piped()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("{}: {e}", argv[0]))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(input.as_bytes());
+        }
         let stderr = child.stderr.take().expect("piped");
         let (tx, rx) = std::sync::mpsc::channel::<String>();
         let tx2 = tx.clone();
@@ -185,7 +203,7 @@ pub fn handle(
                 let argv: Vec<String> = ["/usr/bin/pacman-key", flag, fingerprint]
                     .map(String::from)
                     .to_vec();
-                match runner.run(&argv, &mut |line| send(w, &Event::Output { line }))? {
+                match runner.run(&argv, "", &mut |line| send(w, &Event::Output { line }))? {
                     Some(0) => {}
                     code => return Ok(code),
                 }
@@ -213,7 +231,22 @@ pub fn handle(
             _ => vec![],
         };
         let argv = protocol::argv(req, &staged)?;
-        runner.run(&argv, &mut |line| send(w, &Event::Output { line }))
+        // The root side checks held packages itself: a request can't have pacman's question
+        // answered for one whose name wasn't typed.
+        if let Request::Remove { names, typed } = req {
+            let mut conf = String::new();
+            let ask: Vec<String> = ["/usr/bin/pacman-conf", "HoldPkg"]
+                .map(String::from)
+                .to_vec();
+            runner.run(&ask, "", &mut |line| conf.push_str(&(line + "\n")))?;
+            let held = bindaru_core::keep::held(&conf, names);
+            if let Some(why) = bindaru_core::keep::needs_typing(&held, typed) {
+                return Err(why);
+            }
+        }
+        runner.run(&argv, protocol::answers(req), &mut |line| {
+            send(w, &Event::Output { line })
+        })
     })();
     match result {
         Ok(code) => send(

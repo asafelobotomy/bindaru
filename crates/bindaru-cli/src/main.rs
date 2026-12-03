@@ -90,6 +90,9 @@ enum Cmd {
         names: Vec<String>,
         #[arg(long)]
         dry_run: bool,
+        /// Confirms removing a held package (pacman's HoldPkg) by its name; once per package.
+        #[arg(long, value_name = "NAME")]
+        type_name: Vec<String>,
     },
     /// Show or change settings.
     Config {
@@ -243,8 +246,12 @@ fn run(cli: Cli) -> Result<(), exec::Failure> {
             let p = plan::install(&repo, &aur_names)?;
             do_plan(&cli.json, &cli.ndjson, dry_run, ack, &p)?;
         }
-        Cmd::Remove { names, dry_run } => {
-            let p = plan::remove(&names)?;
+        Cmd::Remove {
+            names,
+            dry_run,
+            type_name,
+        } => {
+            let p = plan::remove(&names, &type_name)?;
             do_plan(&cli.json, &cli.ndjson, dry_run, None, &p)?;
         }
     }

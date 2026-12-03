@@ -33,6 +33,33 @@ pub fn refuses(names: &[String], kernels: &[String]) -> Option<String> {
     })
 }
 
+/// The packages among `names` that pacman holds (`pacman-conf HoldPkg`, one name a line): it asks
+/// once more before removing them, and so does bindaru.
+pub fn held(holdpkg: &str, names: &[String]) -> Vec<String> {
+    let held: Vec<&str> = holdpkg.lines().map(str::trim).collect();
+    names
+        .iter()
+        .filter(|n| held.contains(&n.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// Why a removal of `held` packages waits: each needs its name typed. `None` once all are.
+pub fn needs_typing(held: &[String], typed: &[String]) -> Option<String> {
+    let open: Vec<&str> = held
+        .iter()
+        .filter(|h| !typed.contains(h))
+        .map(String::as_str)
+        .collect();
+    let first = open.first()?;
+    let flags: Vec<String> = open.iter().map(|n| format!("--type-name {n}")).collect();
+    Some(format!(
+        "{first} is held: this system is set to ask twice before removing it. To remove it, type its name: bindaru remove {} {}",
+        open.join(" "),
+        flags.join(" ")
+    ))
+}
+
 /// What goes with a package the system is looked after with, as (package, what is lost).
 pub fn warnings(names: &[String]) -> Vec<(String, String)> {
     let lost = |n: &str| match n {
@@ -41,6 +68,9 @@ pub fn warnings(names: &[String]) -> Vec<(String, String)> {
             "bindleUP goes with Bindle: nothing updates this system and its apps until Bindle is back",
         ),
         "bindaru" => Some("this is the store you are using: it is gone once this is done"),
+        "oysterav" => Some(
+            "oysterAV scans and guards this computer: its real-time protection, scheduled scans and quarantine go with it",
+        ),
         _ => None,
     };
     names
@@ -90,5 +120,20 @@ mod tests {
         assert_eq!(w[0].0, "bindle");
         assert!(w[0].1.contains("bindleUP goes with Bindle"));
         assert!(warnings(&v(&["htop"])).is_empty());
+    }
+
+    #[test]
+    fn a_held_package_needs_its_name_typed() {
+        let conf = "pacman\nglibc\noysterav\n";
+        let names = v(&["htop", "oysterav"]);
+        let held = held(conf, &names);
+        assert_eq!(held, ["oysterav"]);
+        let why = needs_typing(&held, &[]).unwrap();
+        assert!(
+            why.ends_with("bindaru remove oysterav --type-name oysterav"),
+            "{why}"
+        );
+        assert!(needs_typing(&held, &v(&["oysterav"])).is_none());
+        assert!(needs_typing(&super::held(conf, &v(&["htop"])), &[]).is_none());
     }
 }

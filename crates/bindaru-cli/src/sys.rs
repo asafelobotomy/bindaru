@@ -140,6 +140,11 @@ pub fn waiting_upgrades() -> Vec<String> {
     bindaru_core::guard::waiting(&out("/usr/bin/pacman", &["-Qu"]).unwrap_or_default())
 }
 
+/// pacman's held packages (`HoldPkg`), one name a line.
+pub fn held_packages() -> String {
+    out("/usr/bin/pacman-conf", &["HoldPkg"]).unwrap_or_default()
+}
+
 /// Installed packages that come from the repository `repo`.
 pub fn installed_from(repo: &str) -> Vec<String> {
     let names = out("/usr/bin/pacman", &["-Slq", "--", repo]).unwrap_or_default();

@@ -16,8 +16,13 @@ pub enum Request {
     /// `pacman -S --needed --asdeps`: repository packages an AUR build needs. Marked as
     /// dependencies, so what only the build needed counts as left over afterwards.
     InstallDeps { names: Vec<String> },
-    /// `pacman -Rns`.
-    Remove { names: Vec<String> },
+    /// `pacman -Rns`. `typed`: held packages (pacman's `HoldPkg`) among `names` whose name the
+    /// user typed to confirm; pacman's own question about them is then answered yes.
+    Remove {
+        names: Vec<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        typed: Vec<String>,
+    },
     /// `pacman -U` of package files the user built under their bindaru build cache.
     InstallFiles { paths: Vec<String> },
     /// Add a repository to bindaru's own pacman drop-in (HTTPS, signatures required).
@@ -93,6 +98,15 @@ pub fn passwd_home(passwd: &str, uid: u32) -> Option<PathBuf> {
     })
 }
 
+/// What the helper types into the command's questions: yes to pacman's HoldPkg question and to
+/// its "remove these packages?" when held packages were confirmed by name, nothing otherwise.
+pub fn answers(req: &Request) -> &'static str {
+    match req {
+        Request::Remove { typed, .. } if !typed.is_empty() => "y\ny\n",
+        _ => "",
+    }
+}
+
 /// The argv the helper runs for a request, once validated. `staged` are root-owned copies.
 pub fn argv(req: &Request, staged: &[PathBuf]) -> Result<Vec<String>, String> {
     let mut v: Vec<String> = Vec::new();
@@ -124,12 +138,24 @@ pub fn argv(req: &Request, staged: &[PathBuf]) -> Result<Vec<String>, String> {
             );
             v.extend(names.iter().cloned());
         }
-        Request::Remove { names } => {
+        Request::Remove { names, typed } => {
             check_names(names)?;
             if names.is_empty() {
                 return Err("nothing to remove".into());
             }
-            v.extend(["/usr/bin/pacman", "-Rns", "--noconfirm", "--"].map(String::from));
+            if typed.iter().any(|t| !names.contains(t)) {
+                return Err("a typed name isn't among the packages to remove".into());
+            }
+            // `--noconfirm` answers no to pacman's HoldPkg question: with a typed name the
+            // helper answers its questions itself (`answers`).
+            let confirm: &[&str] = if typed.is_empty() {
+                &["--noconfirm"]
+            } else {
+                &[]
+            };
+            v.extend(["/usr/bin/pacman", "-Rns"].map(String::from));
+            v.extend(confirm.iter().map(|s| s.to_string()));
+            v.push("--".into());
             v.extend(names.iter().cloned());
         }
         Request::TrustKey { .. }
@@ -174,11 +200,27 @@ mod tests {
         let a = argv(
             &Request::Remove {
                 names: vec!["htop".into()],
+                typed: vec![],
             },
             &[],
         )
         .unwrap();
         assert_eq!(a, ["/usr/bin/pacman", "-Rns", "--noconfirm", "--", "htop"]);
+        // A held package confirmed by name: pacman asks, and the helper answers.
+        let held = Request::Remove {
+            names: vec!["oysterav".into()],
+            typed: vec!["oysterav".into()],
+        };
+        assert_eq!(
+            argv(&held, &[]).unwrap(),
+            ["/usr/bin/pacman", "-Rns", "--", "oysterav"]
+        );
+        assert_eq!((answers(&held), answers(&Request::Sync)), ("y\ny\n", ""));
+        let stray = Request::Remove {
+            names: vec!["htop".into()],
+            typed: vec!["glibc".into()],
+        };
+        assert!(argv(&stray, &[]).is_err());
         let d = argv(
             &Request::InstallDeps {
                 names: vec!["fzf".into()],
