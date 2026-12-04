@@ -87,15 +87,13 @@ ColumnLayout {
     }
     Repeater {
         model: deps.current ? (deps.all ? deps.current.entries : deps.current.entries.slice(0, deps.shownMax)) : []
-        Rectangle {
+        UqPick {
             id: dep
             required property var modelData
             objectName: "dep-row-" + modelData.name
             Layout.fillWidth: true
             implicitHeight: depRow.implicitHeight + 8
-            radius: Theme.radiusControl
-            color: depHover.hovered ? Theme.overlay : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            hovered: depHover.hovered
             HoverHandler { id: depHover }
             TapHandler { onTapped: deps.host.store.openDependency(dep.modelData.name) }
             RowLayout {

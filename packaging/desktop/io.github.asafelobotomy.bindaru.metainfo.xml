@@ -30,6 +30,11 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.18" date="2026-12-04">
+      <description>
+        <p>The page shown, the package picked and the current entry of a drop-down list are a solid accent fill with a frame, and what the pointer is over is the same seen through, as everywhere in uQ.</p>
+      </description>
+    </release>
     <release version="0.1.17" date="2026-12-04">
       <description>
         <p>bindaru-gui answers --version and --help on the terminal without a display.</p>

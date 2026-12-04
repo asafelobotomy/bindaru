@@ -44,7 +44,7 @@ QQC2.ScrollView {
         property string key
         property var names: []
         property var values: []
-        QQC2.ComboBox {
+        UqCombo {
             objectName: "set-" + choice.key
             model: choice.names
             currentIndex: Math.max(0, choice.values.indexOf(page.store.config[choice.key]))

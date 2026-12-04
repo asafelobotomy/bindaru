@@ -74,7 +74,7 @@ Item {
             topPadding: 14
             bottomPadding: 4
         }
-        delegate: Rectangle {
+        delegate: UqPick {
             id: row
 
             required property var modelData
@@ -82,9 +82,8 @@ Item {
 
             width: list.width
             height: view.mode === "compact" ? 34 : view.rowHeight
-            color: current ? Qt.alpha(Theme.accent, 0.22) : rowHover.hovered ? Theme.overlay : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-            radius: Theme.radiusControl
+            selected: current
+            hovered: rowHover.hovered
 
             HoverHandler { id: rowHover }
             TapHandler { onTapped: view.store.select(row.modelData.name) }
@@ -105,21 +104,21 @@ Item {
                     QQC2.Label {
                         text: row.modelData.name
                         elide: Text.ElideRight
-                        color: Theme.text
+                        color: row.ink
                         Layout.fillWidth: true
                     }
                     QQC2.Label {
                         visible: view.mode !== "compact"
                         text: row.modelData.description
                         elide: Text.ElideRight
-                        color: Theme.textMuted
+                        color: row.inkMuted
                         font.pixelSize: Theme.smallSize * 1.15
                         Layout.fillWidth: true
                     }
                 }
                 QQC2.Label {
                     text: row.modelData.version
-                    color: Theme.textMuted
+                    color: row.inkMuted
                     elide: Text.ElideRight
                     font.pixelSize: Theme.smallSize * 1.15
                     Layout.preferredWidth: 110
@@ -127,7 +126,7 @@ Item {
                 QQC2.Label {
                     visible: view.mode === "compact"
                     text: Logic.sizeText(row.modelData.size)
-                    color: Theme.textMuted
+                    color: row.inkMuted
                     font.pixelSize: Theme.smallSize * 1.15
                     horizontalAlignment: Text.AlignRight
                     Layout.preferredWidth: 70
@@ -166,14 +165,23 @@ Item {
             width: grid.cellWidth
             height: grid.cellHeight
 
-            Rectangle {
+            UqPick {
+                id: cellPick
                 anchors.fill: parent
                 anchors.margins: 5
                 radius: Theme.radius
-                color: cell.current ? Qt.alpha(Theme.accent, 0.22) : Theme.surface
-                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                border.color: cell.current ? Theme.accent : Theme.border
-                border.width: 1
+                rest: Theme.surface
+                selected: cell.current
+                hovered: cellHover.hovered
+                // The tile's outline while it is neither chosen nor pointed at.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "transparent"
+                    border.color: Theme.border
+                    border.width: 1
+                    visible: !cell.current && !cellHover.hovered
+                }
 
                 HoverHandler { id: cellHover }
                 TapHandler { onTapped: view.store.select(cell.modelData.name) }
@@ -196,13 +204,13 @@ Item {
                                 text: cell.modelData.name
                                 elide: Text.ElideRight
                                 font.bold: true
-                                color: Theme.text
+                                color: cellPick.ink
                                 Layout.fillWidth: true
                             }
                             QQC2.Label {
                                 text: cell.modelData.version
                                 elide: Text.ElideRight
-                                color: Theme.textMuted
+                                color: cellPick.inkMuted
                                 font.pixelSize: Theme.smallSize * 1.15
                                 Layout.fillWidth: true
                             }
@@ -213,7 +221,7 @@ Item {
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
-                        color: Theme.textMuted
+                        color: cellPick.inkMuted
                         font.pixelSize: Theme.smallSize * 1.15
                         Layout.fillWidth: true
                     }
