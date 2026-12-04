@@ -25,3 +25,7 @@ files = ["crates/bindaru-cli/src/uq_fs.rs"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-wheel]
+version = "1.0.0"
+files = ["crates/bindaru-gui/cpp/uqwheel.h", "crates/bindaru-gui/cpp/uqwheel_quick.cpp"]

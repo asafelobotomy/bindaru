@@ -31,5 +31,6 @@ fn main() {
         .qt_module("Network")
         .files(["src/backend.rs", "src/app.rs"])
         .cpp_file("cpp/app.cpp")
+        .cpp_file("cpp/uqwheel_quick.cpp")
         .build();
 }

@@ -1,4 +1,5 @@
 #include "bindaru-gui/cpp/app.h"
+#include "bindaru-gui/cpp/uqwheel.h"
 
 #include <QGuiApplication>
 #include <QDir>
@@ -17,6 +18,9 @@ void bindaru_describe_application(rust::Str version)
     // Without a desktop platform theme Qt has no icon theme; fall back to Breeze (Kirigami's own).
     if (QIcon::themeName().isEmpty())
         QIcon::setFallbackThemeName(QStringLiteral("breeze"));
+    // The mouse wheel only scrolls: it never changes a drop-down box or number box the pointer
+    // is over (uQ's uq-wheel kit).
+    uqwheel::guardQuick();
 }
 
 bool bindaru_has_window()
