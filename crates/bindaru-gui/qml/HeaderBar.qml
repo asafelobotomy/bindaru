@@ -73,7 +73,7 @@ Rectangle {
             visible: !bar.onSoftware
         }
 
-        QQC2.ComboBox {
+        UqCombo {
             id: sortBox
             objectName: "sort"
             visible: bar.onSoftware

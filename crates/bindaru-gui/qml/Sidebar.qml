@@ -20,7 +20,7 @@ Rectangle {
         height: parent.height
     }
 
-    component Entry: Rectangle {
+    component Entry: UqPick {
         id: entry
         property string label
         property string glyph: ""
@@ -30,9 +30,8 @@ Rectangle {
 
         Layout.fillWidth: true
         implicitHeight: 36
-        radius: Theme.radiusControl
-        color: current ? Theme.accent : hover.hovered ? Theme.overlay : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        selected: current
+        hovered: hover.hovered
 
         HoverHandler { id: hover }
         TapHandler { onTapped: entry.clicked() }
