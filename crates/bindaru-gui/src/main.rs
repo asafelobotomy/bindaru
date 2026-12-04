@@ -12,8 +12,30 @@ mod theme;
 #[rustfmt::skip]
 mod uq_theme;
 
+const HELP: &str = "Usage: bindaru-gui [--search] [TEXT]
+
+bindaru's window: browse, install and remove packages.
+
+  [--search] TEXT  open with a search for TEXT
+  -V, --version    print the version
+  -h, --help       print this help
+";
+
+/// `--version` and `--help` answer on the terminal, before anything needs a display.
+fn answer_version_or_help() {
+    for a in std::env::args_os().skip(1) {
+        match a.to_str() {
+            Some("--version" | "-V") => println!("bindaru-gui {}", env!("CARGO_PKG_VERSION")),
+            Some("--help" | "-h") => print!("{HELP}"),
+            _ => continue,
+        }
+        std::process::exit(0);
+    }
+}
+
 fn main() {
     bindaru_core::uq_diag::install_panic_hook("bindaru-gui");
+    answer_version_or_help();
     // The "Basic" Qt Quick Controls style draws from the palette, which Theme overrides per item.
     QQuickStyle::set_style(&QString::from("Basic"));
     let mut app = QGuiApplication::new();
