@@ -26,6 +26,9 @@ fn main() {
         QmlFile::from("Theme.qml").singleton(true),
         QmlFile::from("UqThemeBase.qml"),
         QmlFile::from("UqPick.qml"),
+        QmlFile::from("UqCopy.qml"),
+        QmlFile::from("UqErrorLine.qml"),
+        QmlFile::from("UqCopyAction.qml"),
     ]);
     CxxQtBuilder::new_qml_module(module)
         .qt_module("Gui")

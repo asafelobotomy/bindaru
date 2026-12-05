@@ -188,11 +188,12 @@ Rectangle {
                     indeterminate: true
                     Layout.fillWidth: true
                 }
-                QQC2.Label {
+                UqErrorLine {
                     text: ins.store.progress !== null ? Logic.progressLine(ins.store.progress) : ins.store.note
                     wrapMode: Text.Wrap
                     color: ins.store.progress === null && ins.store.noteFailed ? Theme.error : Theme.text
                     Layout.fillWidth: true
+                    copyText: ins.store.progress === null && ins.store.noteFailed ? ins.store.note : ""
                 }
                 QQC2.Button {
                     objectName: "failure-open-bindleup"

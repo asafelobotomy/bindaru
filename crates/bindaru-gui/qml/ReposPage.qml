@@ -74,10 +74,9 @@ QQC2.ScrollView {
                     }
                 }
             }
-            QQC2.Label {
+            UqErrorLine {
                 visible: page.store.repos.problem !== ""
                 text: page.store.repos.problem
-                color: Theme.error
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
@@ -121,12 +120,13 @@ QQC2.ScrollView {
             }
         }
 
-        QQC2.Label {
+        UqErrorLine {
             visible: page.store.note !== ""
             text: page.store.note
             color: page.store.noteFailed ? Theme.error : Theme.text
             wrapMode: Text.Wrap
             Layout.fillWidth: true
+            copyText: page.store.noteFailed ? page.store.note : ""
         }
         Item { implicitHeight: 8 }
     }

@@ -29,3 +29,7 @@ dir = "tests/uq"
 [uq-wheel]
 version = "1.0.0"
 files = ["crates/bindaru-gui/cpp/uqwheel.h", "crates/bindaru-gui/cpp/uqwheel_quick.cpp"]
+
+[uq-copy]
+version = "1.0.0"
+files = ["crates/bindaru-gui/UqCopy.qml", "crates/bindaru-gui/UqErrorLine.qml", "crates/bindaru-gui/UqCopyAction.qml"]

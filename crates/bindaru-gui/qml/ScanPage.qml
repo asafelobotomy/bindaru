@@ -49,12 +49,13 @@ QQC2.ScrollView {
                 indeterminate: true
                 Layout.fillWidth: true
             }
-            QQC2.Label {
+            UqErrorLine {
                 text: page.store.progress !== null ? Logic.progressLine(page.store.progress) : page.store.note
                 visible: text !== ""
                 wrapMode: Text.Wrap
                 color: page.store.progress === null && page.store.noteFailed ? Theme.error : Theme.text
                 Layout.fillWidth: true
+                copyText: page.store.progress === null && page.store.noteFailed ? page.store.note : ""
             }
         }
 
