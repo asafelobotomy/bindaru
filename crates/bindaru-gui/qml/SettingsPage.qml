@@ -105,6 +105,7 @@ QQC2.ScrollView {
             visible: page.store.configProblem !== ""
             type: Kirigami.MessageType.Error
             text: page.store.configProblem
+            actions: [UqCopyAction { copyText: page.store.configProblem }]
             Layout.fillWidth: true
         }
         Item { implicitHeight: 8 }
