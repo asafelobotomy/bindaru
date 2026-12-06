@@ -13,6 +13,12 @@ Kirigami.ApplicationWindow {
     color: Theme.bg
 
     Backend { id: backend }
+
+    // `bindaru-gui --remove NAME` from a later start (uQ's app menu "Uninstall…"), passed on by
+    // the window that was already open (cpp/app.cpp).
+    function requestRemove(name) {
+        store.askRemove(String(name));
+    }
     Store {
         id: store
         backend: backend
@@ -20,6 +26,8 @@ Kirigami.ApplicationWindow {
             store.load();
             if (backend.startQuery !== "")
                 store.search(backend.startQuery);
+            if (backend.startRemove !== "")
+                store.askRemove(backend.startRemove);
         }
     }
     Binding {

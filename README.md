@@ -37,7 +37,7 @@ Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs
 
 ## Status
 
-v0.1.19: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
+v0.1.20: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
 the root helper (`pkexec bindaru helper`, polkit action in `packaging/polkit/`), the window
 (`bindaru-gui`: sidebar, header search, list/grid/compact view, inspector, repositories, scan and
 settings pages; Kirigami 6, coloured by uQ's theme tokens when uQ is running) and the uQ Settings page.
@@ -47,6 +47,9 @@ of pacman's "Errors occurred, no packages were upgraded." (with `--ndjson`, a `f
 the reason); package lists older than the mirrors mean a full upgrade, so the window offers bindleUP.
 Opening bindaru while its window is already open brings that window forward instead of opening a
 second one, so two windows can't start two pacman transactions.
+`bindaru-gui --remove NAME` opens at that installed package and asks to remove it (uQ's app menu
+sends "Uninstall…" here); it always asks, even with "Ask before removing" off, and a window that
+is already open takes the request.
 The window needs Qt 6 and Kirigami 6, so it builds on Arch:
 `cargo build --release --workspace`.
 

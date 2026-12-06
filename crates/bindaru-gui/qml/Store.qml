@@ -225,8 +225,21 @@ QtObject {
         });
     }
 
-    /// Show what an install or removal would do before asking to confirm it.
-    function ask(action, pkg) {
+    /// Another app asked to remove `name` (`bindaru-gui --remove NAME`): show it among your
+    /// software and ask, always, whatever confirm_removals says.
+    function askRemove(name) {
+        if (!Logic.validName(name))
+            return;
+        go("software", "installed");
+        store.query = "";
+        store.found = null;
+        select(name);
+        ask("remove", { name: name }, true);
+    }
+
+    /// Show what an install or removal would do before asking to confirm it. `always`: ask even
+    /// when the settings say removals go without a question.
+    function ask(action, pkg, always) {
         store.review = null;
         run([action, "--dry-run", "--json", pkg.name], r => {
             if (r.error !== undefined) {
@@ -237,7 +250,7 @@ QtObject {
             // Skipping the question is for ordinary removals: one that takes uQ, Bindle or
             // bindaru with it always asks.
             const headsUp = ((r.output || {}).changes || []).some(c => c.group === "Before you go on");
-            if (action === "remove" && !store.config.confirm_removals && !headsUp)
+            if (action === "remove" && !store.config.confirm_removals && !headsUp && always !== true)
                 confirmPlan();
         });
     }

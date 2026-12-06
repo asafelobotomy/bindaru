@@ -7,6 +7,8 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QQuickWindow>
+#include <QRegularExpression>
+#include <QVariant>
 #include <QString>
 
 void bindaru_describe_application(rust::Str version)
@@ -57,6 +59,36 @@ void bringForward()
         w->requestActivate();
     }
 }
+
+// `--remove NAME` from this start's arguments, when NAME is a name pacman allows; else empty.
+QString removeRequest()
+{
+    const QStringList args = QCoreApplication::arguments();
+    const qsizetype i = args.indexOf(QStringLiteral("--remove"));
+    if (i < 1 || i + 1 >= args.size())
+        return {};
+    static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9@_+][A-Za-z0-9@._+-]{0,254}$"));
+    const QString name = args.at(i + 1);
+    return valid.match(name).hasMatch() ? name : QString();
+}
+
+// A line from a later start: "show", or "remove NAME" (the window asks to remove NAME).
+void handleLine(const QByteArray &line)
+{
+    bringForward();
+    const QString text = QString::fromUtf8(line).trimmed();
+    if (!text.startsWith(QStringLiteral("remove ")))
+        return;
+    const QString name = text.mid(7);
+    static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9@_+][A-Za-z0-9@._+-]{0,254}$"));
+    if (!valid.match(name).hasMatch())
+        return;
+    const auto windows = QGuiApplication::allWindows();
+    for (QWindow *w : windows) {
+        if (qobject_cast<QQuickWindow *>(w))
+            QMetaObject::invokeMethod(w, "requestRemove", Q_ARG(QVariant, QVariant(name)));
+    }
+}
 } // namespace
 
 bool bindaru_forward_to_running()
@@ -68,7 +100,8 @@ bool bindaru_forward_to_running()
         QLocalSocket probe;
         probe.connectToServer(path);
         if (probe.waitForConnected(1000)) {
-            probe.write("show\n");
+            const QString remove = removeRequest();
+            probe.write(remove.isEmpty() ? QByteArray("show\n") : ("remove " + remove.toUtf8() + "\n"));
             probe.waitForBytesWritten(1000);
             probe.disconnectFromServer();
             return true;
@@ -88,7 +121,12 @@ bool bindaru_forward_to_running()
     QObject::connect(server, &QLocalServer::newConnection, server, [server] {
         while (QLocalSocket *peer = server->nextPendingConnection()) {
             QObject::connect(peer, &QLocalSocket::disconnected, peer, &QObject::deleteLater);
-            bringForward();
+            auto drain = [peer] {
+                while (peer->canReadLine())
+                    handleLine(peer->readLine(512));
+            };
+            QObject::connect(peer, &QLocalSocket::readyRead, peer, drain);
+            drain();
         }
     });
     QObject::connect(qApp, &QCoreApplication::aboutToQuit, server, [server] { server->close(); });

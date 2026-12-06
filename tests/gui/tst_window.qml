@@ -310,6 +310,28 @@ Item {
             store.plan = null;
         }
 
+        function test_a_removal_asked_from_outside_always_asks() {
+            // uQ's app menu: `bindaru-gui --remove htop`, with "Ask before removing" off and the
+            // inspector hidden. It still asks, and the inspector shows to ask it.
+            store.config = Object.assign({}, root.config, { confirm_removals: false, show_inspector: false });
+            store.go("software", "all");
+            store.askRemove("htop");
+            wait(150);
+            compare(store.page, "software");
+            compare(store.filter, "installed");
+            compare(store.selected, "htop");
+            verify(store.plan !== null, "it asks");
+            compare(store.plan.action, "remove");
+            compare(fake.calls.filter(c => c[0] === "stream").length, 0, "nothing removed yet");
+            verify(named("confirm-plan") !== null && named("confirm-plan").visible);
+            shot("remove-from-uq");
+            store.plan = null;
+            // A name pacman can't have is ignored.
+            store.askRemove("-Rns");
+            wait(100);
+            compare(store.plan, null);
+        }
+
         function test_a_stale_system_explains_itself_and_offers_bindleup() {
             store.go("software", "all");
             store.search("btop");
