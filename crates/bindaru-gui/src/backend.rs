@@ -24,6 +24,7 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(QString, theme_json)]
         #[qproperty(QString, start_query)]
+        #[qproperty(QString, start_remove)]
         type Backend = super::BackendRust;
 
         /// Run `bindaru <args>` (a JSON array of strings); `done` follows with its output.
@@ -53,12 +54,15 @@ use qobject::Backend;
 pub struct BackendRust {
     theme_json: QString,
     start_query: QString,
+    start_remove: QString,
 }
 
 impl cxx_qt::Initialize for Backend {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut()
             .set_start_query(QString::from(&start_query(std::env::args().skip(1))));
+        self.as_mut()
+            .set_start_remove(QString::from(&start_remove(std::env::args().skip(1))));
         let path = theme::tokens_path();
         self.as_mut()
             .set_theme_json(QString::from(&theme::load(path.as_deref()).to_string()));
@@ -80,6 +84,32 @@ pub fn start_query(args: impl Iterator<Item = String>) -> String {
         _ => &[],
     };
     words.join(" ").trim().chars().take(64).collect()
+}
+
+/// `bindaru-gui --remove NAME`: open at that installed package and ask to remove it (uQ's app
+/// menu sends its "Uninstall…" here). Empty when there is no such argument or NAME isn't a name
+/// pacman allows.
+pub fn start_remove(args: impl Iterator<Item = String>) -> String {
+    let rest: Vec<String> = args.collect();
+    let name = match rest.as_slice() {
+        [flag, name, ..] if flag == "--remove" => name.as_str(),
+        _ => return String::new(),
+    };
+    if valid_package(name) {
+        name.to_string()
+    } else {
+        String::new()
+    }
+}
+
+/// A package name as pacman allows it: letters, digits and `@._+-`, not starting with `-` or `.`.
+pub fn valid_package(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 255
+        && !name.starts_with(['-', '.'])
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "@._+-".contains(c))
 }
 
 /// The CLI: `bindaru` beside this executable, else the one on PATH.
@@ -214,5 +244,18 @@ mod start_query_tests {
         assert_eq!(q(&["--platform", "offscreen"]), "");
         assert_eq!(q(&["--search"]), "");
         assert_eq!(q(&[&"x".repeat(200)]).len(), 64);
+        assert_eq!(q(&["--remove", "gimp"]), "");
+    }
+
+    #[test]
+    fn remove_takes_one_valid_package_name() {
+        let r = |a: &[&str]| super::start_remove(a.iter().map(|s| s.to_string()));
+        assert_eq!(r(&["--remove", "gimp"]), "gimp");
+        assert_eq!(r(&["--remove", "lib32-gtk+"]), "lib32-gtk+");
+        assert_eq!(r(&["--remove"]), "");
+        assert_eq!(r(&["--remove", "-Rns"]), "");
+        assert_eq!(r(&["--remove", "a b"]), "");
+        assert_eq!(r(&["--remove", "../x"]), "");
+        assert_eq!(r(&["gimp"]), "");
     }
 }

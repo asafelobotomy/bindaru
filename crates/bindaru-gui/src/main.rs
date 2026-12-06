@@ -17,6 +17,7 @@ const HELP: &str = "Usage: bindaru-gui [--search] [TEXT]
 bindaru's window: browse, install and remove packages.
 
   [--search] TEXT  open with a search for TEXT
+  --remove NAME    open at the installed package NAME and ask to remove it
   -V, --version    print the version
   -h, --help       print this help
 ";
