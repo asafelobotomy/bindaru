@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a tag v<version> builds the release binary in Arch, checks the tag matches Cargo.toml,
 # and publishes a GitHub release with the binary, a source-build PKGBUILD whose checksum is real,
-# and SHA256SUMS. The PKGBUILD is for you to push to the AUR (the AUR key stays on your machine).
+# and SHA256SUMS. The PKGBUILD and its .SRCINFO (the `aur` artifact, aur/bindaru/) are for you to
+# push to the AUR (the AUR key stays on your machine).
 on:
   push:
     tags: ['v*']
@@ -47,11 +48,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "bindaru ${GITHUB_REF_NAME#v}" --generate-notes dist/*
-      # The release's PKGBUILD for the prebuilt bindaru-bin (aur-bin.yml).
+      - name: Write the AUR files
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          mkdir -p aur/bindaru
+          cp dist/PKGBUILD aur/bindaru/
+          # makepkg refuses to run as root.
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          chown -R builder aur
+          su builder -c "cd '$PWD/aur/bindaru' && makepkg --printsrcinfo > .SRCINFO"
+          grep -qx "	pkgver = $v" aur/bindaru/.SRCINFO
+          grep -qx "	sha256sums = $(sha256sum "dist/bindaru-$v.tar.gz" | cut -d' ' -f1)" aur/bindaru/.SRCINFO
+      # The release's PKGBUILD and .SRCINFO: pushed to the AUR by hand, and the source of the
+      # prebuilt bindaru-bin (aur-bin.yml).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aur
-          path: dist/PKGBUILD
+          path: aur/
+          include-hidden-files: true
           if-no-files-found: error
 
   # bindaru-bin: this release prebuilt for the AUR (aur-bin.yml).
