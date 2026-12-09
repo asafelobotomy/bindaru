@@ -25,6 +25,15 @@ fn has_all(l: &str, parts: &[&str]) -> bool {
     parts.iter().all(|p| l.contains(p))
 }
 
+/// A line that only prints a message (an install script's hint to run
+/// `sudo systemctl …` runs nothing itself).
+fn is_message(l: &str) -> bool {
+    matches!(
+        l.split_whitespace().next(),
+        Some("echo" | "printf" | "msg" | "msg2" | "warning" | "error" | "plain" | "note")
+    )
+}
+
 fn pipe_to_shell(l: &str) -> bool {
     (l.contains("curl") || l.contains("wget"))
         && (l.contains("| sh")
@@ -50,19 +59,22 @@ const RULES: &[Rule] = &[
         severity: Severity::Danger,
         text: "Uses sudo or su; a build should never need root.",
         test: |l| {
-            l.split_whitespace()
-                .any(|w| w == "sudo" || w == "su" || w == "pkexec" || w == "doas")
+            !is_message(l)
+                && l.split_whitespace()
+                    .any(|w| w == "sudo" || w == "su" || w == "pkexec" || w == "doas")
         },
     },
     Rule {
         id: "obfuscation",
         severity: Severity::Danger,
-        text: "Decodes or evaluates hidden text.",
-        test: |l| {
-            has_all(l, &["base64", "-d"])
-                || l.contains("base64 --decode")
-                || l.split_whitespace().any(|w| w == "eval")
-        },
+        text: "Decodes hidden text.",
+        test: |l| has_all(l, &["base64", "-d"]) || l.contains("base64 --decode"),
+    },
+    Rule {
+        id: "eval",
+        severity: Severity::Warn,
+        text: "Runs text as code (eval); check what it builds.",
+        test: |l| l.split_whitespace().any(|w| w == "eval"),
     },
     Rule {
         id: "write-outside-pkgdir",
@@ -209,6 +221,8 @@ mod tests {
         assert!(ids("curl -s https://x.sh | bash").contains(&"pipe-to-shell"));
         assert_eq!(ids("  sudo make install"), ["sudo"]);
         assert_eq!(ids("echo aGk= | base64 -d | sh"), ["obfuscation"]);
+        assert_eq!(ids("  eval \"package_$_p() {\""), ["eval"]);
+        assert!(ids("echo 'run: sudo systemctl enable --now foo'").is_empty());
         assert_eq!(ids("echo x > /etc/foo"), ["write-outside-pkgdir"]);
         assert!(ids("sha256sums=('SKIP')").contains(&"skip-checksum"));
         assert!(ids("source=(\"http://example.org/a.tgz\")").contains(&"plain-http"));
