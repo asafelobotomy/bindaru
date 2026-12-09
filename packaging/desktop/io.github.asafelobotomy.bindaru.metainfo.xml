@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.22" date="2026-12-09">
+      <description><p>Fewer false alarms in the AUR review: an install script's hint to run sudo is no longer flagged, and eval (common in kernel recipes) is a note rather than a danger. bindleUP 0.1.91 uses the same rules to hold back risky AUR updates.</p></description>
+    </release>
     <release version="0.1.21" date="2026-12-07">
       <description><p>Security update of the serde_json library (RUSTSEC-2026-0649, RUSTSEC-2026-0650). bindaru follows uQ's theme and constants kits 1.2.0, and its Settings page is checked against uQ 0.3.85.</p></description>
     </release>
