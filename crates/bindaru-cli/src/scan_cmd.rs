@@ -42,7 +42,7 @@ pub fn run(
     }
     if !std::path::Path::new(scan::OYST_CLI).exists() {
         return Err(
-            "oysterAV isn't installed (oyst-cli not found); install oysterav-security first"
+            "oysterAV isn't installed (oyst-cli not found); install oysterAV first (package: oysterav)"
                 .to_string()
                 .into(),
         );

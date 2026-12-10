@@ -22,7 +22,7 @@ Item {
         pkg("paru-bin", "2.0.4-1", "aur", "Feature packed AUR helper", true, "9.50 MiB"),
         pkg("steam", "1.0.0.85-1", "multilib", "Valve's digital software delivery system", true, "4.40 MiB"),
         pkg("kitty", "0.43.1-1", "extra", "A modern, hackable, featureful, OpenGL-based terminal emulator", true, "21.00 MiB"),
-        pkg("oysterav-security", "0.9.2-1", "aur", "Linux security orchestrator with a ClamAV spine", true, "3.20 MiB"),
+        pkg("oysterav", "0.9.2-1", "aur", "Linux security orchestrator with a ClamAV spine", true, "3.20 MiB"),
         pkg("mpv", "1:0.40.0-1", "extra", "A free, open source, and cross-platform media player", true, "5.80 MiB"),
         pkg("zsh", "5.9-5", "extra", "A very advanced and programmable command interpreter", true, "6.30 MiB")
     ]
