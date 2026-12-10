@@ -120,13 +120,9 @@ QQC2.ScrollView {
             }
         }
 
-        UqErrorLine {
-            visible: page.store.note !== ""
-            text: page.store.note
-            color: page.store.noteFailed ? Theme.error : Theme.text
-            wrapMode: Text.Wrap
+        RunStatus {
+            store: page.store
             Layout.fillWidth: true
-            copyText: page.store.noteFailed ? page.store.note : ""
         }
         Item { implicitHeight: 8 }
     }

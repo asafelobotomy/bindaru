@@ -11,6 +11,8 @@ QtObject {
     property var config: Logic.defaults()
     property string configProblem: ""
     property var installed: ({ packages: [], problem: "" })
+    /// The installed list has been read at least once (until then nothing can say what isn't).
+    property bool installedKnown: false
     property var found: null
     property string query: ""
     /// What the Software page shows: "installed" is your own software; "all", "repos" and "aur"
@@ -24,21 +26,33 @@ QtObject {
     property var review: null
     property var plan: null
     property var progress: null
+    /// How many steps the running plan has (0: not known), for "Step 2 of 4".
+    property int progressTotal: 0
     property bool busy: false
     property string note: ""
     property bool noteFailed: false
     /// The last failure is fixed by a full system upgrade, which is bindleUP's job.
     property bool noteNeedsUpgrade: false
     property var repos: ({ repos: [], problem: "" })
+    /// A search asked for from outside: the start page from the settings must not replace it.
+    property bool _keepFilter: false
     property var _calls: ({})
     property int _next: 1
 
     readonly property bool searching: found !== null && query.trim() !== ""
+    /// Your software: what you installed on purpose, plus what came with it as a dependency when
+    /// "Show packages that were only installed as dependencies" is on.
+    readonly property var yours: config.show_dependencies ? installed.packages : installed.packages.filter(p => p.explicit !== false)
     readonly property var shown: {
         const cfg = Object.assign({}, config, { start_filter_active: filter });
         if (!browsing)
-            return Logic.viewOf(installed.packages, cfg, query);
-        return Logic.viewOf(searching ? Logic.markInstalled(found.packages, installed.packages) : [], cfg, "");
+            return Logic.viewOf(yours, cfg, query);
+        // AUR packages a trust signal warns about (orphaned, new, few users, out of date) show
+        // only with "Show risky AUR packages" on; the inspector still lists the signals.
+        const results = searching ? found.packages.filter(p => config.aur_show_risky || !(p.aur && p.risky)) : [];
+        const list = Logic.viewOf(Logic.markInstalled(results, installed.packages), cfg, "");
+        // Grouped views keep their own order; a flat list shows the exact match first.
+        return config.group_by === "none" ? Logic.exactFirst(list, query) : list;
     }
     readonly property var installedNames: {
         const have = {};
@@ -51,6 +65,10 @@ QtObject {
                 return p;
         return peeked !== null && peeked.name === selected ? peeked : null;
     }
+    /// What the inspector shows: the details once read (else the list's entry), with installed
+    /// or not taken live from the installed list, so its buttons change the moment an install or
+    /// removal ends.
+    readonly property var inspected: Logic.liveState(details !== null ? details.pkg : selectedPackage, installed.packages, installedKnown)
 
     /// The icon to try for a package (a theme icon name or a file URL); "" when there is none.
     function iconFor(name) {
@@ -130,7 +148,8 @@ QtObject {
             const v = Logic.configView(r);
             store.config = v.config;
             store.configProblem = v.problem;
-            store.filter = v.config.start_filter === "repos" || v.config.start_filter === "aur" ? v.config.start_filter : "installed";
+            if (!store._keepFilter)
+                store.filter = v.config.start_filter === "repos" || v.config.start_filter === "aur" ? v.config.start_filter : "installed";
         });
         reloadInstalled();
         run(["icons", "--json"], r => { store.icons = Logic.iconsView(r); });
@@ -142,11 +161,30 @@ QtObject {
         store.backend.openBindleup();
     }
 
-    function reloadInstalled() {
+    function reloadInstalled(then) {
         run(["installed", "--json"], r => {
             const v = Logic.packagesView(r);
-            if (v !== null)
+            if (v !== null) {
                 store.installed = v;
+                store.installedKnown = v.problem === "";
+            }
+            if (then)
+                then();
+        });
+    }
+
+    /// Read the selected package's details again (after an install or removal changed them),
+    /// keeping the message about what just happened.
+    function refreshDetails() {
+        const name = store.selected;
+        if (name === "")
+            return;
+        run(["info", "--json", name], r => {
+            if (store.selected !== name)
+                return;
+            const base = store.inspected;
+            if (base)
+                store.details = Logic.detailsView(r, base);
         });
     }
 
@@ -172,6 +210,16 @@ QtObject {
             if (unknown.length > 0)
                 run(["icons", "--json"].concat(unknown), ir => { store.icons = Object.assign({}, store.icons, Logic.iconsView(ir)); });
         });
+    }
+
+    /// "Open in bindaru" from another app (`bindaru-gui --search TEXT`): look for it in every
+    /// source, since what you are sent to find is usually not installed yet.
+    function openSearch(text) {
+        store._keepFilter = true;
+        store.found = null;
+        store.query = "";
+        go("software", "all");
+        search(text);
     }
 
     function select(name) {
@@ -246,6 +294,13 @@ QtObject {
                 say(r.error, true);
                 return;
             }
+            // bindaru says up front what it would refuse (updates waiting, a package that isn't
+            // installed, Arch's base): say why now instead of offering a button that can't work.
+            const doc = r.output || {};
+            if (doc.would_refuse === true) {
+                say(Logic.cut(String(doc.reason || "bindaru won't do this now."), 400), true, doc.needs_upgrade === true);
+                return;
+            }
             store.plan = { action: action, name: pkg.name, doc: r.output };
             // Skipping the question is for ordinary removals: one that takes uQ, Bindle or
             // bindaru with it always asks.
@@ -260,12 +315,14 @@ QtObject {
         store.plan = null;
         if (!p)
             return;
-        runStream([p.action, "--ndjson", p.name], p.name);
+        const steps = p.doc && p.doc.plan && Array.isArray(p.doc.plan.steps) ? p.doc.plan.steps.length : 0;
+        runStream([p.action, "--ndjson", p.name], p.name, steps);
     }
 
-    function runStream(argv, subject) {
+    function runStream(argv, subject, steps) {
         store.busy = true;
         store.progress = Logic.startProgress();
+        store.progressTotal = steps > 0 ? steps : 0;
         store.note = "";
         stream(argv, ev => { store.progress = Logic.reduce(store.progress, ev); }, r => {
             const upgrade = store.progress !== null && store.progress.needsUpgrade === true;
@@ -275,7 +332,7 @@ QtObject {
                 say(Logic.failureText(r.error), true, upgrade);
             else
                 say("Done: " + subject, false);
-            reloadInstalled();
+            reloadInstalled(refreshDetails);
             run(["repos", "list", "--json"], rr => { store.repos = Logic.reposView(rr); });
         });
     }

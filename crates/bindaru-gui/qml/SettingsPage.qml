@@ -92,7 +92,7 @@ QQC2.ScrollView {
             title: "The AUR"
             help: "The Arch User Repository is made by users and isn't checked by Arch. bindaru always shows you the recipe before it builds anything from it: there is no setting to skip that."
             Toggle { label: "Use the AUR"; key: "aur_enabled" }
-            Toggle { label: "Show orphaned or outdated AUR packages"; key: "aur_show_risky" }
+            Toggle { label: "Show AUR packages with warnings"; help: "Orphaned, flagged out of date, new, or with few users. Off: search results leave them out."; key: "aur_show_risky" }
         }
 
         Card {

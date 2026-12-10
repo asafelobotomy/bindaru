@@ -19,13 +19,17 @@ Kirigami.ApplicationWindow {
     function requestRemove(name) {
         store.askRemove(String(name));
     }
+    // `bindaru-gui --search TEXT` from a later start ("Open in bindaru" links).
+    function requestSearch(text) {
+        store.openSearch(String(text));
+    }
     Store {
         id: store
         backend: backend
         Component.onCompleted: {
             store.load();
             if (backend.startQuery !== "")
-                store.search(backend.startQuery);
+                store.openSearch(backend.startQuery);
             if (backend.startRemove !== "")
                 store.askRemove(backend.startRemove);
         }

@@ -24,6 +24,7 @@ pub fn parse_info(text: &str, installed: bool) -> Vec<Package> {
         let (mut opt, mut req, mut optf, mut prov, mut conf) =
             (vec![], vec![], vec![], vec![], vec![]);
         let mut last_key = String::new();
+        let mut explicit = true;
         for line in block.lines() {
             if let Some((k, v)) = line.split_once(" : ") {
                 let (k, v) = (k.trim(), v.trim());
@@ -43,6 +44,7 @@ pub fn parse_info(text: &str, installed: bool) -> Vec<Package> {
                     "Conflicts With" => conf = list(v),
                     "Download Size" => dl = Some(v.to_string()),
                     "Installed Size" => sz = Some(v.to_string()),
+                    "Install Reason" => explicit = !v.starts_with("Installed as a dependency"),
                     _ => {}
                 }
             } else if line.starts_with(' ') && !line.trim().is_empty() {
@@ -73,6 +75,7 @@ pub fn parse_info(text: &str, installed: bool) -> Vec<Package> {
             p.conflicts = conf;
             p.download_size = dl;
             p.installed_size = sz;
+            p.explicit = explicit;
             out.push(p);
         }
     }
@@ -107,6 +110,18 @@ pub fn parse_search(text: &str) -> Vec<Package> {
 mod tests {
     use super::*;
     const SI: &str = "Repository      : extra\nName            : htop\nVersion         : 3.4.1-1\nDescription     : Interactive process viewer\nURL             : https://htop.dev\nLicenses        : GPL-2.0-or-later\nDepends On      : glibc  ncurses  libnl\n                  hwloc\nDownload Size   : 180.00 KiB\nInstalled Size  : 470.00 KiB\n\nRepository      : extra\nName            : btop\nVersion         : 1.4.0-1\nDescription     : A monitor\nDepends On      : None\n";
+    #[test]
+    fn install_reason_marks_dependencies() {
+        let q = "Name            : libnl\nVersion         : 3.11-1\nInstall Reason  : Installed as a dependency for another package\n\nName            : htop\nVersion         : 3.4.1-1\nInstall Reason  : Explicitly installed\n";
+        let v = parse_info(q, true);
+        assert!(!v[0].explicit);
+        assert!(v[1].explicit);
+        assert!(
+            parse_info(SI, false).iter().all(|p| p.explicit),
+            "sync info has no reason"
+        );
+    }
+
     #[test]
     fn info_blocks() {
         let v = parse_info(SI, false);

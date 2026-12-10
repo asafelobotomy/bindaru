@@ -72,22 +72,48 @@ QString removeRequest()
     return valid.match(name).hasMatch() ? name : QString();
 }
 
-// A line from a later start: "show", or "remove NAME" (the window asks to remove NAME).
+// What to search for from this start's arguments (`--search TEXT…` or plain words, as
+// backend.rs start_query reads them): one line, at most 64 characters; else empty.
+QString searchRequest()
+{
+    QStringList rest = QCoreApplication::arguments().mid(1);
+    if (!rest.isEmpty() && rest.first() == QStringLiteral("--search"))
+        rest.removeFirst();
+    else if (rest.isEmpty() || rest.first().startsWith(QLatin1Char('-')))
+        return {};
+    QString text = rest.join(QLatin1Char(' '));
+    text.replace(QRegularExpression(QStringLiteral("[\\x00-\\x1f\\x7f]")), QStringLiteral(" "));
+    return text.trimmed().left(64);
+}
+
+void callWindows(const char *method, const QString &arg)
+{
+    const auto windows = QGuiApplication::allWindows();
+    for (QWindow *w : windows) {
+        if (qobject_cast<QQuickWindow *>(w))
+            QMetaObject::invokeMethod(w, method, Q_ARG(QVariant, QVariant(arg)));
+    }
+}
+
+// A line from a later start: "show", "search TEXT" (the window looks for TEXT in every source)
+// or "remove NAME" (the window asks to remove NAME).
 void handleLine(const QByteArray &line)
 {
     bringForward();
     const QString text = QString::fromUtf8(line).trimmed();
+    if (text.startsWith(QStringLiteral("search "))) {
+        const QString query = text.mid(7).trimmed().left(64);
+        if (!query.isEmpty())
+            callWindows("requestSearch", query);
+        return;
+    }
     if (!text.startsWith(QStringLiteral("remove ")))
         return;
     const QString name = text.mid(7);
     static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9@_+][A-Za-z0-9@._+-]{0,254}$"));
     if (!valid.match(name).hasMatch())
         return;
-    const auto windows = QGuiApplication::allWindows();
-    for (QWindow *w : windows) {
-        if (qobject_cast<QQuickWindow *>(w))
-            QMetaObject::invokeMethod(w, "requestRemove", Q_ARG(QVariant, QVariant(name)));
-    }
+    callWindows("requestRemove", name);
 }
 } // namespace
 
@@ -101,7 +127,13 @@ bool bindaru_forward_to_running()
         probe.connectToServer(path);
         if (probe.waitForConnected(1000)) {
             const QString remove = removeRequest();
-            probe.write(remove.isEmpty() ? QByteArray("show\n") : ("remove " + remove.toUtf8() + "\n"));
+            const QString search = searchRequest();
+            if (!remove.isEmpty())
+                probe.write("remove " + remove.toUtf8() + "\n");
+            else if (!search.isEmpty())
+                probe.write("search " + search.toUtf8() + "\n");
+            else
+                probe.write("show\n");
             probe.waitForBytesWritten(1000);
             probe.disconnectFromServer();
             return true;

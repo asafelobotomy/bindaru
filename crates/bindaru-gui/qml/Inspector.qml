@@ -10,7 +10,7 @@ Rectangle {
     id: ins
 
     property var store
-    readonly property var pkg: store.details !== null ? store.details.pkg : store.selectedPackage
+    readonly property var pkg: store.inspected
     readonly property var aur: store.details !== null ? store.details.aur : null
 
     implicitWidth: 340
@@ -72,6 +72,8 @@ Rectangle {
                         Chip {
                             text: ins.pkg ? Logic.sourceOf(ins.pkg) : ""
                             tone: ins.pkg && ins.pkg.aur ? "warn" : "neutral"
+                            // "Installed" isn't a source: the green chip says it when it's true.
+                            visible: text !== "Installed"
                         }
                         Chip {
                             text: "Installed"
@@ -177,31 +179,11 @@ Rectangle {
             }
 
             // ---- progress and what happened
-            ColumnLayout {
-                visible: ins.store.progress !== null || ins.store.note !== ""
-                spacing: 6
+            RunStatus {
+                store: ins.store
                 Layout.leftMargin: 16
                 Layout.rightMargin: 16
                 Layout.fillWidth: true
-                QQC2.ProgressBar {
-                    visible: ins.store.progress !== null
-                    indeterminate: true
-                    Layout.fillWidth: true
-                }
-                UqErrorLine {
-                    text: ins.store.progress !== null ? Logic.progressLine(ins.store.progress) : ins.store.note
-                    wrapMode: Text.Wrap
-                    color: ins.store.progress === null && ins.store.noteFailed ? Theme.error : Theme.text
-                    Layout.fillWidth: true
-                    copyText: ins.store.progress === null && ins.store.noteFailed ? ins.store.note : ""
-                }
-                QQC2.Button {
-                    objectName: "failure-open-bindleup"
-                    visible: ins.store.progress === null && ins.store.noteNeedsUpgrade
-                    text: "Open bindleUP"
-                    icon.name: "system-software-update"
-                    onClicked: ins.store.openBindleUp()
-                }
             }
 
             // ---- AUR trust signals
@@ -245,7 +227,7 @@ Rectangle {
 
                 Repeater {
                     model: ins.pkg ? [
-                        ["Source", Logic.sourceOf(ins.pkg)],
+                        ["Source", Logic.sourceOf(ins.pkg) === "Installed" && !ins.pkg.installed ? "" : Logic.sourceOf(ins.pkg)],
                         ["Download", ins.pkg.downloadSize || ""],
                         ["Installed size", ins.pkg.installedSize || Logic.sizeText(ins.pkg.size)],
                         ["Licence", ins.pkg.licenses ? ins.pkg.licenses.join(", ") : ""],

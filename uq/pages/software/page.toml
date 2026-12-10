@@ -42,8 +42,8 @@ keywords = ["list", "grid", "compact", "sort", "group", "density", "inspector", 
 
 [[setting]]
 id = "aur-risky"
-label = "Show orphaned or outdated AUR packages"
-keywords = ["orphan", "out of date", "flagged"]
+label = "Show AUR packages with warnings"
+keywords = ["orphan", "out of date", "flagged", "risky", "warnings", "votes"]
 
 [requires]
 bins = ["bindaru"]

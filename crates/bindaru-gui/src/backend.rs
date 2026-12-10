@@ -5,6 +5,8 @@
 use std::io::{BufRead, BufReader};
 use std::pin::Pin;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
@@ -126,6 +128,79 @@ fn parse_args(json: &str) -> Option<Vec<String>> {
     serde_json::from_str::<Vec<String>>(json).ok()
 }
 
+/// A line the window only shows as "the last thing printed" (an `output` step event, or raw
+/// text): when many arrive at once, only the newest of them needs to reach the window.
+fn droppable(line: &str) -> bool {
+    match serde_json::from_str::<serde_json::Value>(line) {
+        Ok(v) => v["event"] == "step" && v["state"] == "output",
+        Err(_) => true,
+    }
+}
+
+/// How often output lines reach the window during a flood (a compiler can print thousands a
+/// second, and each one queued would keep the window from drawing).
+const OUTPUT_EVERY: Duration = Duration::from_millis(80);
+
+/// Read `stdout` line by line and hand each to `emit`, as it arrives. Every event that changes
+/// state (a step starting or ending, a failure) goes at once and in order; runs of output lines
+/// are thinned to the newest one every `OUTPUT_EVERY`, and the newest always gets there. Stops
+/// when `emit` says the window is gone.
+fn forward_lines(
+    stdout: impl std::io::Read + Send + 'static,
+    mut emit: impl FnMut(String) -> bool,
+) {
+    let (tx, rx) = mpsc::channel::<String>();
+    let reader = std::thread::spawn(move || {
+        for l in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if tx.send(l).is_err() {
+                break;
+            }
+        }
+    });
+    let mut pending: Option<String> = None;
+    let mut last = Instant::now() - OUTPUT_EVERY;
+    loop {
+        match rx.recv_timeout(OUTPUT_EVERY) {
+            Ok(l) if droppable(&l) => {
+                pending = Some(l);
+                if last.elapsed() >= OUTPUT_EVERY {
+                    last = Instant::now();
+                    if !emit(pending.take().expect("set")) {
+                        break;
+                    }
+                }
+            }
+            Ok(l) => {
+                if let Some(p) = pending.take()
+                    && !emit(p)
+                {
+                    break;
+                }
+                last = Instant::now();
+                if !emit(l) {
+                    break;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if let Some(p) = pending.take() {
+                    last = Instant::now();
+                    if !emit(p) {
+                        break;
+                    }
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                if let Some(p) = pending.take() {
+                    emit(p);
+                }
+                break;
+            }
+        }
+    }
+    drop(rx);
+    let _ = reader.join();
+}
+
 impl Backend {
     fn open_bindleup(self: Pin<&mut Self>) {
         // A fixed command, so the page can't be made to start anything else. Reaped on a thread.
@@ -171,24 +246,22 @@ impl Backend {
                     let err_thread = std::thread::spawn(move || {
                         std::io::read_to_string(stderr).unwrap_or_default()
                     });
+                    let stdout = child.stdout.take().expect("piped");
                     let mut out = String::new();
-                    for l in BufReader::new(child.stdout.take().expect("piped"))
-                        .lines()
-                        .map_while(Result::ok)
-                    {
-                        if streaming {
-                            let (id, l) = (id.clone(), l.clone());
-                            if qt
-                                .queue(move |mut b| {
-                                    b.as_mut().line(QString::from(&id), QString::from(&l))
-                                })
-                                .is_err()
-                            {
-                                break;
-                            }
+                    if streaming {
+                        let emit = |l: String| {
+                            let id = id.clone();
+                            qt.queue(move |mut b| {
+                                b.as_mut().line(QString::from(&id), QString::from(&l))
+                            })
+                            .is_ok()
+                        };
+                        forward_lines(stdout, emit);
+                    } else {
+                        for l in BufReader::new(stdout).lines().map_while(Result::ok) {
+                            out.push_str(&l);
+                            out.push('\n');
                         }
-                        out.push_str(&l);
-                        out.push('\n');
                     }
                     let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(-1);
                     (code, out, err_thread.join().unwrap_or_default())
@@ -216,7 +289,32 @@ impl Backend {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_args;
+    use super::{forward_lines, parse_args};
+
+    #[test]
+    fn a_flood_of_output_is_thinned_but_every_state_change_arrives_in_order() {
+        let mut text =
+            String::from("{\"event\":\"step\",\"id\":\"build-x\",\"state\":\"start\"}\n");
+        for i in 0..5000 {
+            text.push_str(&format!("compiling unit {i}\n"));
+        }
+        text.push_str(
+            "{\"event\":\"step\",\"id\":\"build-x\",\"state\":\"output\",\"detail\":\"last\"}\n",
+        );
+        text.push_str("{\"event\":\"step\",\"id\":\"build-x\",\"state\":\"done\"}\n");
+        let mut got = Vec::new();
+        forward_lines(std::io::Cursor::new(text.into_bytes()), |l| {
+            got.push(l);
+            true
+        });
+        assert!(got.len() < 100, "{} lines reached the window", got.len());
+        assert!(got[0].contains("\"start\""));
+        assert!(
+            got[got.len() - 2].contains("\"last\""),
+            "the newest output line gets there"
+        );
+        assert!(got[got.len() - 1].contains("\"done\""));
+    }
 
     #[test]
     fn only_string_arrays_are_arguments() {

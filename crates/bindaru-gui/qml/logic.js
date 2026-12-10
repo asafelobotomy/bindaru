@@ -55,7 +55,9 @@ function packagesView(result) {
             installed: p.installed === true,
             size: parseSize(p.installed_size),
             votes: typeof p.votes === "number" ? p.votes : 0,
-            popularity: typeof p.popularity === "number" ? p.popularity : 0
+            popularity: typeof p.popularity === "number" ? p.popularity : 0,
+            explicit: p.explicit !== false,
+            risky: p.risky === true
         });
     }
     return { packages: packages, problem: "" };
@@ -144,7 +146,7 @@ function defaults() {
     return {
         aur_enabled: true, aur_show_risky: true,
         view: "list", sort: "name", sort_descending: false, group_by: "none", density: "comfortable",
-        show_inspector: true, search_in: "name-description", start_filter: "all",
+        show_inspector: true, search_in: "name-description", start_filter: "installed",
         confirm_removals: true, show_dependencies: false, scan_installs: "aur"
     };
 }
@@ -300,12 +302,12 @@ function reduce(state, ev) {
     if (ev.event === "step") {
         const id = cut(ev.id || "", 80);
         if (ev.state === "start") {
-            next.steps.push({ id: id, state: "running" });
+            next.steps.push({ id: id, title: cut(ev.title || "", 120), state: "running" });
             next.line = "";
         } else if (ev.state === "output") {
             next.line = cut(ev.detail || "", LIMIT);
         } else if (ev.state === "done") {
-            next.steps = next.steps.map(s => s.id === id ? { id: id, state: "done" } : s);
+            next.steps = next.steps.map(s => s.id === id ? Object.assign({}, s, { state: "done" }) : s);
         }
     } else if (ev.event === "failed") {
         // bindaru's plain reason for a pacman failure; a stale system needs bindleUP.
@@ -322,6 +324,46 @@ function startProgress() {
 
 function progressLine(s) {
     return s.line !== "" ? s.line : (s.steps.length > 0 ? "Working…" : "Starting…");
+}
+
+/// The step running now, as "Step 2 of 4 · Build btop-git"; "" before the first step starts.
+/// `total`: how many steps the plan has (0 when not known).
+function progressStep(s, total) {
+    if (!s || s.steps.length === 0)
+        return "";
+    const cur = s.steps[s.steps.length - 1];
+    const n = s.steps.length;
+    // A one-step run needs no count, only what it does.
+    if (n === 1 && total <= 1 && cur.title !== "")
+        return cur.title;
+    const of = total > 0 && total >= n ? "Step " + n + " of " + total : "Step " + n;
+    return cur.title !== "" ? of + " · " + cur.title : of;
+}
+
+/// Search results with the package named exactly what was typed first: a search for "htop"
+/// shouldn't leave htop under a page of things inspired by it.
+function exactFirst(list, query) {
+    const q = String(query || "").trim().toLowerCase();
+    const i = list.findIndex(p => p.name === q);
+    return i <= 0 ? list : [list[i]].concat(list.slice(0, i), list.slice(i + 1));
+}
+
+/// An installed-list entry by name, or null.
+function installedEntry(list, name) {
+    for (const p of list)
+        if (p.name === name)
+            return p;
+    return null;
+}
+
+/// `pkg` as it stands now, installed or not, from the installed list (read again after every
+/// install and removal), so the inspector's buttons and chips follow what just happened instead
+/// of what was true when the package was picked. `known`: the installed list has been read.
+function liveState(pkg, list, known) {
+    if (!pkg || !known)
+        return pkg;
+    const installed = installedEntry(list, pkg.name) !== null;
+    return installed === (pkg.installed === true) ? pkg : Object.assign({}, pkg, { installed: installed });
 }
 
 /// Args for `config set` from a value of any type.

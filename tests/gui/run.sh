@@ -11,7 +11,7 @@ mkdir -p "$tmp/mod"
 for f in "$src"/*.qml "$src"/../Theme.qml "$src"/../UqThemeBase.qml "$src"/../UqPick.qml "$src"/../UqCopy.qml "$src"/../UqErrorLine.qml "$src"/../UqCopyAction.qml "$src"/logic.js; do
   [ "$(basename "$f")" = Main.qml ] || sed "/^import org.bindaru.app$/d" "$f" > "$tmp/mod/$(basename "$f")"
 done
-cp "$here/FakeBackend.qml" "$tmp/mod/"
+cp "$here/FakeBackend.qml" "$here/WindowHarness.qml" "$tmp/mod/"
 {
   echo "module mod"
   echo "singleton Theme 1.0 Theme.qml"
@@ -28,6 +28,9 @@ if [ -n "${2:-}" ]; then
 v=json.load(open(sys.argv[1]))
 print(json.dumps({"present":True,"colors":v["colors"],"radius":v["ui"]["radius"],"fontUi":v["fonts"].get("ui",""),"fontMono":v["fonts"].get("mono",""),"fontSize":v["fonts"].get("size",0)}))' "$2")
 fi
-sed -e 's|^import QtTest|import QtTest\nimport "mod"|' -e "s|property string shotsDir: \"\"|property string shotsDir: \"$shots\"|" -e "s|property var uqTokens: null|property var uqTokens: ${tokens:-null}|" "$here/tst_window.qml" > "$tmp/tst_window.qml"
+mkdir -p "$tmp/tests"
+for t in "$here"/tst_*.qml; do
+  sed -e 's|^import QtTest|import QtTest\nimport "../mod"|' -e "s|property string shotsDir: \"\"|property string shotsDir: \"$shots\"|" -e "s|property var uqTokens: null|property var uqTokens: ${tokens:-null}|" "$t" > "$tmp/tests/$(basename "$t")"
+done
 [ -z "$shots" ] || mkdir -p "$shots"
-QT_QUICK_CONTROLS_STYLE=Basic QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import "$tmp" -input "$tmp/tst_window.qml"
+QT_QUICK_CONTROLS_STYLE=Basic QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import "$tmp" -input "$tmp/tests"

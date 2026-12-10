@@ -15,6 +15,7 @@ fn main() {
         "qml/SettingsPage.qml",
         "qml/ReposPage.qml",
         "qml/ScanPage.qml",
+        "qml/RunStatus.qml",
         "qml/Tile.qml",
         "qml/Chip.qml",
         "qml/UqCombo.qml",

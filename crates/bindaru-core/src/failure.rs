@@ -84,6 +84,33 @@ pub fn explain<S: AsRef<str>>(lines: &[S]) -> Option<Explained> {
             true,
         );
     }
+    if has("failed to synchronize all databases") {
+        // "warning: fatal error from HOST, skipping …" / "error: failed retrieving file
+        // 'x.db' from HOST : …" name the servers that didn't answer.
+        let mut hosts: Vec<String> = lines
+            .iter()
+            .filter_map(|l| {
+                l.split("fatal error from ")
+                    .nth(1)
+                    .or_else(|| l.split("' from ").nth(1))
+                    .and_then(|r| r.split([',', ' ']).next())
+                    .map(String::from)
+            })
+            .filter(|h| !h.is_empty())
+            .collect();
+        hosts.dedup();
+        let who = if hosts.is_empty() {
+            "a repository's server".to_string()
+        } else {
+            some_of(&hosts)
+        };
+        return say(
+            format!(
+                "The package databases could not be refreshed: {who} didn't answer. Check the network connection and the repository's address, then try again."
+            ),
+            false,
+        );
+    }
     if has("failed to retrieve some files") || has("failed retrieving file") {
         return say(
             "Some packages could not be downloaded. Check the network connection and the mirrors, then try again.".into(),
@@ -170,8 +197,90 @@ pub fn explain<S: AsRef<str>>(lines: &[S]) -> Option<Explained> {
     })
 }
 
+/// Why an AUR build (makepkg) failed, from its last lines; `pkg` is what was being built.
+/// makepkg's own `==> ERROR:` line says what went wrong; a source signed with a key the user's
+/// keyring lacks gets the command that fetches the key (the recipe was reviewed, so its
+/// `validpgpkeys` are the ones it names).
+pub fn explain_build(pkg: &str, lines: &[String]) -> String {
+    let key = lines.iter().find_map(|l| {
+        let rest = l.split("unknown public key ").nth(1)?;
+        let k: String = rest.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+        (k.len() >= 8).then_some(k)
+    });
+    if let Some(k) = key {
+        return format!(
+            "{pkg}'s source is signed with a key that isn't in your keyring ({k}). If the recipe you reviewed lists it under validpgpkeys, fetch it with `gpg --recv-keys {k}`, then try again."
+        );
+    }
+    if lines
+        .iter()
+        .any(|l| l.contains("One or more files did not pass the validity check"))
+    {
+        return format!(
+            "A file {pkg} downloaded doesn't match the checksum in its recipe. The recipe may be out of date (check its AUR page), or the download was damaged: try again later."
+        );
+    }
+    match lines
+        .iter()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix("==> ERROR: "))
+    {
+        Some(e) => format!("The build of {pkg} failed: {}", e.trim()),
+        None => format!("The build of {pkg} failed. Its last lines are in the details above."),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_failed_refresh_names_the_server() {
+        let e = super::explain(&[
+            "warning: fatal error from example.invalid, skipping for the remainder of this transaction",
+            "error: failed to synchronize all databases (unexpected error)",
+        ])
+        .unwrap();
+        assert!(
+            e.message.contains("example.invalid didn't answer"),
+            "{}",
+            e.message
+        );
+        assert!(!e.needs_upgrade);
+    }
+
+    #[test]
+    fn a_failed_build_says_why() {
+        let l = |a: &[&str]| a.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let k = super::explain_build(
+            "neofetch",
+            &l(&[
+                "    neofetch git repo ... FAILED (unknown public key 46D62DD9F1DE636E)",
+                "==> ERROR: One or more PGP signatures could not be verified!",
+            ]),
+        );
+        assert!(k.contains("gpg --recv-keys 46D62DD9F1DE636E"), "{k}");
+        assert_eq!(
+            super::explain_build(
+                "x",
+                &l(&[
+                    "==> ERROR: A failure occurred in build().",
+                    "    Aborting..."
+                ])
+            ),
+            "The build of x failed: A failure occurred in build()."
+        );
+        assert!(
+            super::explain_build("x", &l(&["make: *** Error 2"]))
+                .starts_with("The build of x failed.")
+        );
+        assert!(
+            super::explain_build(
+                "x",
+                &l(&["==> ERROR: One or more files did not pass the validity check!"])
+            )
+            .contains("checksum")
+        );
+    }
+
     use super::*;
 
     /// Captured from `pacman -S --needed --noconfirm scummvm` against the 2026-11-15 extra.db.
