@@ -20,7 +20,10 @@ fn main() {
         "qml/Chip.qml",
         "qml/UqCombo.qml",
         "qml/UqMenuItem.qml",
+        "qml/ForeignPage.qml",
+        "qml/ForeignStore.qml",
         "qml/logic.js",
+        "qml/foreign.js",
     ];
     let mut module = QmlModule::new("org.bindaru.app").qml_files(files.map(QmlFile::from));
     module = module.qml_files([

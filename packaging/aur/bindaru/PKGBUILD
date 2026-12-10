@@ -7,9 +7,13 @@ pkgdesc='pacman and AUR package store for uQ, with a visible AUR review gate'
 arch=('x86_64' 'aarch64')
 url='https://github.com/asafelobotomy/bindaru'
 license=('GPL-3.0-or-later')
-depends=('pacman' 'polkit' 'git' 'base-devel' 'curl' 'qt6-declarative' 'kirigami')
+depends=('pacman' 'polkit' 'git' 'base-devel' 'curl' 'libarchive' 'qt6-declarative' 'kirigami')
 makedepends=('cargo' 'clang')
-optdepends=('uq: the Software page in uQ Settings')
+optdepends=('uq: the Software page in uQ Settings'
+            'distrobox: run .deb and .rpm apps that have no Arch version in a container'
+            'podman: the container engine distrobox uses'
+            'rpm-tools: read .rpm files'
+            'flatpak: install Flathub equivalents of .deb and .rpm apps')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # Keep !lto: makepkg's LTO flags make the cxx-qt C++ objects unreadable to the linker
 # (undefined reference to cxx_qt_init_crate_*), as in uq's PKGBUILD.

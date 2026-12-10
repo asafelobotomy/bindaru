@@ -7,6 +7,8 @@ QtObject {
     id: store
 
     property var backend
+    /// The "Apps from other distros" page (.deb and .rpm files).
+    readonly property ForeignStore foreign: ForeignStore { store: store }
     property string page: "software"
     property var config: Logic.defaults()
     property string configProblem: ""
@@ -289,7 +291,9 @@ QtObject {
     /// when the settings say removals go without a question.
     function ask(action, pkg, always) {
         store.review = null;
-        run([action, "--dry-run", "--json", pkg.name], r => {
+        // pkg.names: several packages in one go (distrobox with podman).
+        const names = pkg.names || [pkg.name];
+        run([action, "--dry-run", "--json"].concat(names), r => {
             if (r.error !== undefined) {
                 say(r.error, true);
                 return;
@@ -301,7 +305,7 @@ QtObject {
                 say(Logic.cut(String(doc.reason || "bindaru won't do this now."), 400), true, doc.needs_upgrade === true);
                 return;
             }
-            store.plan = { action: action, name: pkg.name, doc: r.output };
+            store.plan = { action: action, name: pkg.name, names: names, doc: r.output };
             // Skipping the question is for ordinary removals: one that takes uQ, Bindle or
             // bindaru with it always asks.
             const headsUp = ((r.output || {}).changes || []).some(c => c.group === "Before you go on");
@@ -316,10 +320,11 @@ QtObject {
         if (!p)
             return;
         const steps = p.doc && p.doc.plan && Array.isArray(p.doc.plan.steps) ? p.doc.plan.steps.length : 0;
-        runStream([p.action, "--ndjson", p.name], p.name, steps);
+        runStream([p.action, "--ndjson"].concat(p.names || [p.name]), p.name, steps);
     }
 
-    function runStream(argv, subject, steps) {
+    /// `then` (optional) runs once it has finished, after the lists are read again.
+    function runStream(argv, subject, steps, then) {
         store.busy = true;
         store.progress = Logic.startProgress();
         store.progressTotal = steps > 0 ? steps : 0;
@@ -334,6 +339,8 @@ QtObject {
                 say("Done: " + subject, false);
             reloadInstalled(refreshDetails);
             run(["repos", "list", "--json"], rr => { store.repos = Logic.reposView(rr); });
+            if (then)
+                then();
         });
     }
 

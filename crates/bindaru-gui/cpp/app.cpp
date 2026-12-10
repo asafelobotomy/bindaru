@@ -72,6 +72,25 @@ QString removeRequest()
     return valid.match(name).hasMatch() ? name : QString();
 }
 
+// `--open FILE` from this start's arguments: an absolute .deb or .rpm path without control
+// characters (backend.rs valid_open_path); else empty.
+bool validOpenPath(const QString &p)
+{
+    static const QRegularExpression control(QStringLiteral("[\\x00-\\x1f\\x7f]"));
+    const QString lower = p.toLower();
+    return p.startsWith(QLatin1Char('/')) && p.size() <= 4096 && !control.match(p).hasMatch()
+        && (lower.endsWith(QStringLiteral(".deb")) || lower.endsWith(QStringLiteral(".rpm")));
+}
+
+QString openRequest()
+{
+    const QStringList args = QCoreApplication::arguments();
+    const qsizetype i = args.indexOf(QStringLiteral("--open"));
+    if (i < 1 || i + 1 >= args.size())
+        return {};
+    return validOpenPath(args.at(i + 1)) ? args.at(i + 1) : QString();
+}
+
 // What to search for from this start's arguments (`--search TEXT…` or plain words, as
 // backend.rs start_query reads them): one line, at most 64 characters; else empty.
 QString searchRequest()
@@ -95,8 +114,8 @@ void callWindows(const char *method, const QString &arg)
     }
 }
 
-// A line from a later start: "show", "search TEXT" (the window looks for TEXT in every source)
-// or "remove NAME" (the window asks to remove NAME).
+// A line from a later start: "show", "search TEXT" (the window looks for TEXT in every source),
+// "remove NAME" (the window asks to remove NAME) or "open PATH" (a .deb or .rpm to look at).
 void handleLine(const QByteArray &line)
 {
     bringForward();
@@ -105,6 +124,12 @@ void handleLine(const QByteArray &line)
         const QString query = text.mid(7).trimmed().left(64);
         if (!query.isEmpty())
             callWindows("requestSearch", query);
+        return;
+    }
+    if (text.startsWith(QStringLiteral("open "))) {
+        const QString path = text.mid(5);
+        if (validOpenPath(path))
+            callWindows("requestOpen", path);
         return;
     }
     if (!text.startsWith(QStringLiteral("remove ")))
@@ -128,7 +153,10 @@ bool bindaru_forward_to_running()
         if (probe.waitForConnected(1000)) {
             const QString remove = removeRequest();
             const QString search = searchRequest();
-            if (!remove.isEmpty())
+            const QString open = openRequest();
+            if (!open.isEmpty())
+                probe.write("open " + open.toUtf8() + "\n");
+            else if (!remove.isEmpty())
                 probe.write("remove " + remove.toUtf8() + "\n");
             else if (!search.isEmpty())
                 probe.write("search " + search.toUtf8() + "\n");
@@ -155,7 +183,7 @@ bool bindaru_forward_to_running()
             QObject::connect(peer, &QLocalSocket::disconnected, peer, &QObject::deleteLater);
             auto drain = [peer] {
                 while (peer->canReadLine())
-                    handleLine(peer->readLine(512));
+                    handleLine(peer->readLine(4200));
             };
             QObject::connect(peer, &QLocalSocket::readyRead, peer, drain);
             drain();

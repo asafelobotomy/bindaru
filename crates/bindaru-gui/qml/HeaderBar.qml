@@ -20,6 +20,8 @@ Rectangle {
             return "Software sources";
         if (s.page === "scan")
             return "Scan with oysterAV";
+        if (s.page === "foreign")
+            return "Apps from other distros";
         if (s.page === "settings")
             return "Settings";
         return s.filter === "installed" ? "Installed" : s.filter === "aur" ? "The AUR" : s.filter === "repos" || !s.config.aur_enabled ? "Arch repositories" : "Find software";

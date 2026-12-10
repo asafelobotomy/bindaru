@@ -130,6 +130,17 @@ Rectangle {
             current: side.store.page === "software" && side.store.filter === "aur"
             onClicked: side.store.go("software", "aur")
         }
+        Entry {
+            objectName: "nav-foreign"
+            label: "Other distros"
+            glyph: "application-x-deb"
+            count: side.store.foreign.apps.length > 0 ? String(side.store.foreign.apps.length) : ""
+            current: side.store.page === "foreign"
+            onClicked: {
+                side.store.go("foreign", "");
+                side.store.foreign.refreshApps();
+            }
+        }
 
         Section {
             text: "Manage"
