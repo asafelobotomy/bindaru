@@ -18,6 +18,7 @@ bindaru's window: browse, install and remove packages.
 
   [--search] TEXT  open with a search for TEXT
   --remove NAME    open at the installed package NAME and ask to remove it
+  --open FILE      open a .deb or .rpm: the same app for Arch, or run it in a container
   -V, --version    print the version
   -h, --help       print this help
 ";

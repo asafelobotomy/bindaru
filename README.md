@@ -37,7 +37,8 @@ Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs
 
 ## Status
 
-v0.1.23: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config),
+v0.1.24: the `bindaru` command (search, info, installed, review, install, remove, repos, scan, config,
+open, flatpak, box),
 the root helper (`pkexec bindaru helper`, polkit action in `packaging/polkit/`), the window
 (`bindaru-gui`: sidebar, header search, list/grid/compact view, inspector, repositories, scan and
 settings pages; Kirigami 6, coloured by uQ's theme tokens when uQ is running) and the uQ Settings page.
@@ -50,6 +51,24 @@ second one, so two windows can't start two pacman transactions.
 `bindaru-gui --remove NAME` opens at that installed package and asks to remove it (uQ's app menu
 sends "Uninstall…" here); it always asks, even with "Ask before removing" off, and a window that
 is already open takes the request.
+
+**Apps from other distros (0.1.24).** Opening a `.deb` or `.rpm` (double-click, or **Other distros**
+in the sidebar) never converts it. bindaru reads the package, then looks for the same app for Arch:
+the Arch repositories first, then the AUR, then verified Flathub apps, matched by name and home page
+and marked same, newer or older version. It also lists what the vendor's install scripts would do as
+root (setuid helpers, adding an apt source, services, udev rules). With no equivalent, **Install in a
+container** puts it in uQ's own Distrobox box for its family (`uq-ubuntu` for .deb, `uq-fedora` for
+.rpm; rootless Podman), scanned by oysterAV first, and adds its apps to the menu. uQ's app menu
+"Uninstall…" removes it again (the box goes with its last app), and bindleUP's Container apps step
+updates the boxes (`bindaru box updates` / `box upgrade`).
+
+```
+bindaru open ~/Downloads/google-chrome-stable_current_amd64.deb
+bindaru box install ~/Downloads/some-app.deb
+bindaru box list
+bindaru box remove some-app
+```
+
 The window needs Qt 6 and Kirigami 6, so it builds on Arch:
 `cargo build --release --workspace`.
 

@@ -11,6 +11,9 @@ pub struct AurInfo {
     pub description: Option<String>,
     #[serde(default)]
     pub maintainer: Option<String>,
+    /// The upstream project's home page.
+    #[serde(default, rename = "URL")]
+    pub url: Option<String>,
     #[serde(default)]
     pub num_votes: u32,
     #[serde(default)]

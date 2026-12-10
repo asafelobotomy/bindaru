@@ -19,6 +19,10 @@ Kirigami.ApplicationWindow {
     function requestRemove(name) {
         store.askRemove(String(name));
     }
+    // `bindaru-gui --open FILE` from a later start (uQportal's "Install…" on a .deb or .rpm).
+    function requestOpen(path) {
+        store.foreign.open(String(path));
+    }
     // `bindaru-gui --search TEXT` from a later start ("Open in bindaru" links).
     function requestSearch(text) {
         store.openSearch(String(text));
@@ -32,6 +36,8 @@ Kirigami.ApplicationWindow {
                 store.openSearch(backend.startQuery);
             if (backend.startRemove !== "")
                 store.askRemove(backend.startRemove);
+            if (backend.startOpen !== "")
+                store.foreign.open(backend.startOpen);
         }
     }
     Binding {

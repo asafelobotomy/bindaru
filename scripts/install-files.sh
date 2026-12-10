@@ -10,6 +10,9 @@ install -Dm755 "$here/target/release/bindaru" "$d/usr/bin/bindaru"
 install -Dm755 "$here/target/release/bindaru-gui" "$d/usr/bin/bindaru-gui"
 install -Dm644 "$here/packaging/desktop/io.github.asafelobotomy.bindaru.desktop" \
     "$d/usr/share/applications/io.github.asafelobotomy.bindaru.desktop"
+# Opens .deb and .rpm files (uQportal's double-click and Open with): hidden from the app menu.
+install -Dm644 "$here/packaging/desktop/io.github.asafelobotomy.bindaru.install.desktop" \
+    "$d/usr/share/applications/io.github.asafelobotomy.bindaru.install.desktop"
 install -Dm644 "$here/packaging/desktop/io.github.asafelobotomy.bindaru.metainfo.xml" \
     "$d/usr/share/metainfo/io.github.asafelobotomy.bindaru.metainfo.xml"
 install -Dm644 "$here/packaging/desktop/bindaru.svg" "$d/usr/share/icons/hicolor/scalable/apps/bindaru.svg"
