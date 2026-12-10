@@ -48,7 +48,16 @@ pub struct Match {
     pub votes: u32,
 }
 
-const SUFFIXES: &[&str] = &["-stable", "-desktop", "-bin", "-app", "-client"];
+/// Kept in line with uQ's duplicate-app keys (uq-core `dupe_apps::keys::package_key`).
+const SUFFIXES: &[&str] = &[
+    "-stable",
+    "-desktop",
+    "-bin",
+    "-git",
+    "-appimage",
+    "-app",
+    "-client",
+];
 
 /// The package name without a packaging suffix (`google-chrome-stable` -> `google-chrome`).
 pub fn base_name(f: &Foreign) -> String {
