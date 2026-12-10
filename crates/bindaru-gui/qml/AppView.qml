@@ -49,7 +49,7 @@ QQC2.Pane {
                 Layout.fillHeight: true
             }
             StackLayout {
-                currentIndex: ["software", "repos", "scan", "settings"].indexOf(view.store.page)
+                currentIndex: ["software", "repos", "scan", "settings", "foreign"].indexOf(view.store.page)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
@@ -57,6 +57,7 @@ QQC2.Pane {
                 ReposPage { store: view.store }
                 ScanPage { store: view.store }
                 SettingsPage { store: view.store }
+                ForeignPage { store: view.store }
             }
             Inspector {
                 objectName: "inspector"

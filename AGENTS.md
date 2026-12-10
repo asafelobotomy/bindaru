@@ -2,8 +2,8 @@
 
 | Path | What |
 |---|---|
-| `crates/bindaru-core` | pure: `parse` (pacman text), `aur` (RPC + trust flags), `review` (PKGBUILD scan + diff), `plan` (steps, who runs them), `config` (bool and word keys, validated), `names`, `repos` (pacman.conf reading, official toggles, bindaru's HTTPS+signed drop-in), `scan` (oysterAV batches), `protocol` (helper requests), `guard` (what bindaru refuses: partial upgrades, switching off a repository in use; what a recipe needs to build) |
-| `crates/bindaru-cli` | `bindaru` binary; `sys.rs` is the only file that starts processes |
+| `crates/bindaru-core` | pure: `parse` (pacman text), `aur` (RPC + trust flags), `review` (PKGBUILD scan + diff), `plan` (steps, who runs them), `config` (bool and word keys, validated), `names`, `repos` (pacman.conf reading, official toggles, bindaru's HTTPS+signed drop-in), `scan` (oysterAV batches), `protocol` (helper requests), `guard` (what bindaru refuses: partial upgrades, switching off a repository in use; what a recipe needs to build), `foreign` (.deb/.rpm reading, install-script findings, Arch/AUR/Flathub matching, `boxes`: uQ's Distrobox boxes as argv lists) |
+| `crates/bindaru-cli` | `bindaru` binary; `sys.rs` and `foreign_sys.rs` (bsdtar, rpm, curl, distrobox, oyst-cli) are the only files that start processes. `foreign_cmd.rs`: `open`, `flatpak`, `box …`; box commands run as the user, never through the helper |
 
 Family: Bindle sets a system up, bindleUP updates it, bindaru installs and removes single packages
 (Bindle's docs/FAMILY.md). bindaru never upgrades or updates: `guard` refuses an install while

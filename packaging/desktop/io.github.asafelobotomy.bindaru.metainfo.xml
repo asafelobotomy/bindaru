@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.24" date="2026-12-10">
+      <description><p>Apps made for other distros: open a .deb or .rpm and bindaru finds the same app for Arch (repositories, AUR or verified Flathub) and says what the vendor's install scripts would do. When there is none, it installs the file in a container of its own family (Distrobox with Podman), adds it to the app menu, and uQ's Uninstall and bindleUP's updates handle it from there.</p></description>
+    </release>
     <release version="0.1.23" date="2026-12-10">
       <description><p>The window keeps up while software installs and is removed: the Install and Remove buttons and the Installed mark change the moment it finishes, and the running step is named as it goes. Links that open bindaru with a search look in every source and show the exact name first. Settings that did nothing now work (packages installed only as dependencies, AUR packages with warnings). Clearer failures: AUR builds say why (with the command for a missing signing key), a repository whose server doesn't answer is taken out again, removing what isn't installed says so, and what bindaru won't do is said before you confirm.</p></description>
     </release>

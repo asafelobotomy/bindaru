@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install with bindaru
+Comment=Get this app for Arch, or run it in a container
+Exec=bindaru-gui --open %f
+Icon=bindaru
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/x-rpm;application/x-redhat-package-manager;
+StartupWMClass=bindaru

@@ -27,6 +27,7 @@ pub mod qobject {
         #[qproperty(QString, theme_json)]
         #[qproperty(QString, start_query)]
         #[qproperty(QString, start_remove)]
+        #[qproperty(QString, start_open)]
         type Backend = super::BackendRust;
 
         /// Run `bindaru <args>` (a JSON array of strings); `done` follows with its output.
@@ -57,6 +58,7 @@ pub struct BackendRust {
     theme_json: QString,
     start_query: QString,
     start_remove: QString,
+    start_open: QString,
 }
 
 impl cxx_qt::Initialize for Backend {
@@ -65,6 +67,8 @@ impl cxx_qt::Initialize for Backend {
             .set_start_query(QString::from(&start_query(std::env::args().skip(1))));
         self.as_mut()
             .set_start_remove(QString::from(&start_remove(std::env::args().skip(1))));
+        self.as_mut()
+            .set_start_open(QString::from(&start_open(std::env::args().skip(1))));
         let path = theme::tokens_path();
         self.as_mut()
             .set_theme_json(QString::from(&theme::load(path.as_deref()).to_string()));
@@ -102,6 +106,25 @@ pub fn start_remove(args: impl Iterator<Item = String>) -> String {
     } else {
         String::new()
     }
+}
+
+/// `bindaru-gui --open FILE`: open the "Apps from other distros" page on a .deb or .rpm (uQportal's
+/// right-click "Install…" and the file handler send it here). Empty unless FILE is an absolute
+/// path ending in .deb or .rpm, without control characters.
+pub fn start_open(args: impl Iterator<Item = String>) -> String {
+    let rest: Vec<String> = args.collect();
+    match rest.as_slice() {
+        [flag, path, ..] if flag == "--open" && valid_open_path(path) => path.clone(),
+        _ => String::new(),
+    }
+}
+
+pub fn valid_open_path(p: &str) -> bool {
+    let lower = p.to_ascii_lowercase();
+    p.starts_with('/')
+        && p.len() <= 4096
+        && !p.chars().any(char::is_control)
+        && (lower.ends_with(".deb") || lower.ends_with(".rpm"))
 }
 
 /// A package name as pacman allows it: letters, digits and `@._+-`, not starting with `-` or `.`.
@@ -343,6 +366,20 @@ mod start_query_tests {
         assert_eq!(q(&["--search"]), "");
         assert_eq!(q(&[&"x".repeat(200)]).len(), 64);
         assert_eq!(q(&["--remove", "gimp"]), "");
+    }
+
+    #[test]
+    fn open_takes_one_absolute_deb_or_rpm() {
+        let r = |a: &[&str]| super::start_open(a.iter().map(|s| s.to_string()));
+        assert_eq!(
+            r(&["--open", "/home/me/zoom_amd64.deb"]),
+            "/home/me/zoom_amd64.deb"
+        );
+        assert_eq!(r(&["--open", "/x/A.RPM"]), "/x/A.RPM");
+        assert_eq!(r(&["--open", "relative.deb"]), "");
+        assert_eq!(r(&["--open", "/x/a.AppImage"]), "");
+        assert_eq!(r(&["--open", "/x/a\n.deb"]), "");
+        assert_eq!(r(&["/x/a.deb"]), "");
     }
 
     #[test]

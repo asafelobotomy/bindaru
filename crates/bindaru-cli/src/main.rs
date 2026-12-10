@@ -3,6 +3,8 @@
 mod cfg;
 mod checks;
 mod exec;
+mod foreign_cmd;
+mod foreign_sys;
 mod helper;
 mod icons_cmd;
 mod repos_cmd;
@@ -70,6 +72,20 @@ enum Cmd {
         all: bool,
         #[arg(long)]
         dry_run: bool,
+    },
+    /// What a .deb or .rpm file is, what it does as root, and the same app for Arch.
+    Open {
+        file: String,
+        /// Look only in the local package lists (no AUR or Flathub).
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Install an app from Flathub for your account (an equivalent `open` found).
+    Flatpak { app_id: String },
+    /// Apps from other distributions, run in containers (Distrobox).
+    Box {
+        #[command(subcommand)]
+        action: foreign_cmd::BoxCmd,
     },
     /// Root helper (started by pkexec; not for direct use).
     #[command(hide = true)]
@@ -197,6 +213,9 @@ fn run(cli: Cli) -> Result<(), exec::Failure> {
             }
         }
         Cmd::Helper => helper::main()?,
+        Cmd::Open { file, offline } => foreign_cmd::open(&file, offline, cli.json)?,
+        Cmd::Flatpak { app_id } => foreign_cmd::flatpak(&app_id, cli.ndjson)?,
+        Cmd::Box { action } => foreign_cmd::run(action, cli.json, cli.ndjson)?,
         Cmd::Repos { action } => repos_cmd::run(action, cli.json, cli.ndjson)?,
         Cmd::Scan {
             names,
