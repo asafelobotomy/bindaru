@@ -15,3 +15,6 @@ pub mod repos;
 pub mod review;
 pub mod scan;
 pub mod uq_diag;
+#[allow(dead_code)]
+#[rustfmt::skip]
+pub mod uq_handoff;

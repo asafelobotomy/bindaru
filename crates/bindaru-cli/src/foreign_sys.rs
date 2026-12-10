@@ -268,17 +268,29 @@ pub fn box_updates(f: &boxes::Family) -> Vec<String> {
     boxes::updates_from(f, &out)
 }
 
-/// oysterAV's verdict on one file (`oyst-cli scan --json`): Ok(true) clean, Ok(false) threats
-/// found, Err when it can't give a verdict (not installed, busy, the scan failed).
+/// oysterAV's verdict on one file (`oyst-cli scan --ndjson`, read by uQ's uq-handoff kit):
+/// Ok(true) clean, Ok(false) threats found, Err when it can't give a verdict (not installed,
+/// still busy after the contract's wait, the scan failed).
 pub fn scan_file(path: &str) -> Result<bool, String> {
-    let cli = bindaru_core::scan::OYST_CLI;
-    if !std::path::Path::new(cli).exists() {
-        return Err("oysterAV isn't installed".into());
+    use bindaru_core::uq_handoff::{self as h, ScanAnswer};
+    if !std::path::Path::new(h::OYST_CLI).exists() {
+        return Err(h::OYST_MISSING.into());
     }
-    let o = text(output(cli, &["scan", "--json", "--", path], None)?);
-    let v: serde_json::Value = serde_json::from_str(o.trim())
-        .map_err(|_| "oysterAV couldn't scan it (another scan may be running)".to_string())?;
-    v["clean"]
-        .as_bool()
-        .ok_or_else(|| "oysterAV gave no verdict".to_string())
+    for _ in 0..h::OYST_BUSY_TRIES {
+        let o = Command::new(h::OYST_CLI)
+            .args(["scan", "--ndjson", "--", path])
+            .env("LC_ALL", "C")
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("oyst-cli: {e}"))?;
+        let out = String::from_utf8_lossy(&o.stdout);
+        let err = String::from_utf8_lossy(&o.stderr);
+        match h::read_scan(o.status.code(), &out, &err) {
+            ScanAnswer::Clean => return Ok(true),
+            ScanAnswer::Threats(_) => return Ok(false),
+            ScanAnswer::Failed(why) => return Err(why),
+            ScanAnswer::Busy => std::thread::sleep(h::OYST_BUSY_DELAY),
+        }
+    }
+    Err("oysterAV stayed busy with another scan".into())
 }

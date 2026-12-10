@@ -33,3 +33,15 @@ files = ["crates/bindaru-gui/cpp/uqwheel.h", "crates/bindaru-gui/cpp/uqwheel_qui
 [uq-copy]
 version = "1.0.0"
 files = ["crates/bindaru-gui/UqCopy.qml", "crates/bindaru-gui/UqErrorLine.qml", "crates/bindaru-gui/UqCopyAction.qml"]
+
+[uq-handoff]
+version = "1.0.0"
+files = ["crates/bindaru-core/src/uq_handoff.rs"]
+
+[uq-qml]
+version = "1.0.0"
+files = ["crates/bindaru-gui/qml/UqMenuItem.qml", "crates/bindaru-gui/qml/UqCombo.qml"]
+
+[uq-page]
+version = "1.0.0"
+files = ["uq/pages/software/uq-page.js"]

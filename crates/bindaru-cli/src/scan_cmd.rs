@@ -1,6 +1,6 @@
 //! `bindaru scan`: hand installed software to oysterAV (`oyst-cli scan`), in batches.
 use crate::{exec, sys};
-use bindaru_core::{names::check_names, scan};
+use bindaru_core::{names::check_names, scan, uq_handoff as handoff};
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 
@@ -41,35 +41,21 @@ pub fn run(
         return Ok(());
     }
     if !std::path::Path::new(scan::OYST_CLI).exists() {
-        return Err(
-            "oysterAV isn't installed (oyst-cli not found); install oysterAV first (package: oysterav)"
-                .to_string()
-                .into(),
-        );
+        return Err(handoff::OYST_MISSING.to_string().into());
     }
     let mut failed = 0;
     for (i, b) in batches.iter().enumerate() {
-        let mut child = Command::new(scan::OYST_CLI)
-            .args(["scan", "--ndjson"])
-            .args(b)
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("oyst-cli: {e}"))?;
-        for line in BufReader::new(child.stdout.take().expect("piped"))
-            .lines()
-            .map_while(Result::ok)
-        {
-            if ndjson {
-                // Tag oysterAV's own events with the batch so a UI can draw overall progress.
-                println!(
-                    "{}",
-                    serde_json::json!({"event": "scan", "batch": i + 1, "of": batches.len(), "oyst": serde_json::from_str::<serde_json::Value>(&line).unwrap_or(serde_json::Value::String(line))})
-                );
-            } else {
-                println!("{line}");
+        // oysterAV runs one job at a time: busy (exit 3) means ask again, as its contract says.
+        let mut tries = 0;
+        let status = loop {
+            let status = scan_batch(b, i, batches.len(), ndjson)?;
+            tries += 1;
+            if status.code() != Some(handoff::OYST_BUSY) || tries >= handoff::OYST_BUSY_TRIES {
+                break status;
             }
-        }
-        if !child.wait().map_err(|e| e.to_string())?.success() {
+            std::thread::sleep(handoff::OYST_BUSY_DELAY);
+        };
+        if !status.success() {
             failed += 1;
         }
     }
@@ -82,4 +68,34 @@ pub fn run(
     } else {
         Ok(())
     }
+}
+
+/// One `oyst-cli scan --ndjson` run over `files`, its lines passed on as they come.
+fn scan_batch(
+    files: &[String],
+    i: usize,
+    of: usize,
+    ndjson: bool,
+) -> Result<std::process::ExitStatus, exec::Failure> {
+    let mut child = Command::new(scan::OYST_CLI)
+        .args(["scan", "--ndjson"])
+        .args(files)
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("oyst-cli: {e}"))?;
+    for line in BufReader::new(child.stdout.take().expect("piped"))
+        .lines()
+        .map_while(Result::ok)
+    {
+        if ndjson {
+            // Tag oysterAV's own events with the batch so a UI can draw overall progress.
+            println!(
+                "{}",
+                serde_json::json!({"event": "scan", "batch": i + 1, "of": of, "oyst": serde_json::from_str::<serde_json::Value>(&line).unwrap_or(serde_json::Value::String(line))})
+            );
+        } else {
+            println!("{line}");
+        }
+    }
+    Ok(child.wait().map_err(|e| e.to_string())?)
 }

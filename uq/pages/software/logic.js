@@ -1,4 +1,5 @@
 .pragma library
+.import "uq-page.js" as UqPage
 // The Software page's pure logic: no Qt calls, so Node can test it (tests/uq/logic.test.mjs).
 // Everything `bindaru` prints is untrusted: it is read defensively, lists are capped and strings
 // cut. The words are the ones bindaru's own window uses.
@@ -36,11 +37,11 @@ function cut(text, limit) {
 }
 
 function plural(n, one, many) {
-    return n + " " + (n === 1 ? one : many);
+    return UqPage.plural(n, one, many);
 }
 
 function isCancelled(result) {
-    return !!result && result.cancelled === true;
+    return UqPage.isCancelled(result);
 }
 
 function argsProblem(command, args) {
@@ -58,12 +59,7 @@ function argsProblem(command, args) {
 }
 
 function withNote(notes, key, note) {
-    const next = Object.assign({}, notes);
-    if (note === null || note === undefined)
-        delete next[key];
-    else
-        next[key] = note;
-    return next;
+    return UqPage.withNote(notes, key, note);
 }
 
 function problemOf(result, what) {
