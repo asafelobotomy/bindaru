@@ -40,7 +40,7 @@ files = ["crates/bindaru-core/src/uq_handoff.rs"]
 
 [uq-qml]
 version = "1.0.0"
-files = ["crates/bindaru-gui/qml/UqMenuItem.qml", "crates/bindaru-gui/qml/UqCombo.qml"]
+files = ["crates/bindaru-gui/UqMenuItem.qml", "crates/bindaru-gui/UqCombo.qml"]
 
 [uq-page]
 version = "1.0.0"

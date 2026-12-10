@@ -18,8 +18,6 @@ fn main() {
         "qml/RunStatus.qml",
         "qml/Tile.qml",
         "qml/Chip.qml",
-        "qml/UqCombo.qml",
-        "qml/UqMenuItem.qml",
         "qml/ForeignPage.qml",
         "qml/ForeignStore.qml",
         "qml/logic.js",
@@ -31,6 +29,9 @@ fn main() {
         QmlFile::from("UqThemeBase.qml"),
         QmlFile::from("UqPick.qml"),
         QmlFile::from("UqCopy.qml"),
+        // uQ's uq-qml kit: beside Theme.qml and UqPick.qml, which it uses unimported.
+        QmlFile::from("UqMenuItem.qml"),
+        QmlFile::from("UqCombo.qml"),
         QmlFile::from("UqErrorLine.qml"),
         QmlFile::from("UqCopyAction.qml"),
     ]);
