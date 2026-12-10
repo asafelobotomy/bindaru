@@ -272,7 +272,7 @@ SettingsPage {
             Layout.fillWidth: true
 
             Repeater {
-                model: page.found !== null ? Logic.markInstalled(page.found.packages, page.installedNames()) : []
+                model: page.found !== null ? Logic.markInstalled(page.found.packages.filter(p => page.setting("aur_show_risky") !== false || !(p.aur && p.risky)), page.installedNames()) : []
 
                 PackageRow {
                     required property var modelData
@@ -316,7 +316,7 @@ SettingsPage {
                 Layout.fillWidth: true
             }
             Repeater {
-                model: page.installedView !== null ? page.installedView.packages.filter(p => p.name.indexOf(page.filter.toLowerCase()) >= 0).slice(0, 100) : []
+                model: page.installedView !== null ? page.installedView.packages.filter(p => (page.setting("show_dependencies") === true || p.explicit !== false) && p.name.indexOf(page.filter.toLowerCase()) >= 0).slice(0, 100) : []
 
                 PackageRow {
                     required property var modelData

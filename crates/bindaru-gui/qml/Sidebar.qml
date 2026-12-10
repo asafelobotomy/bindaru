@@ -98,7 +98,7 @@ Rectangle {
             objectName: "nav-all"
             label: "Installed"
             glyph: "computer"
-            count: side.store.installed.packages.length > 0 ? String(side.store.installed.packages.length) : ""
+            count: side.store.yours.length > 0 ? String(side.store.yours.length) : ""
             current: side.store.page === "software" && !side.store.browsing
             onClicked: side.store.go("software", "installed")
         }

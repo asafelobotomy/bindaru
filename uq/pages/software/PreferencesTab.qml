@@ -86,7 +86,7 @@ SettingsTab {
         }
         SwitchRow {
             settingId: "aur-risky"
-            label: "Show orphaned or outdated AUR packages"
+            label: "Show AUR packages with warnings"
             highlight: tab.host.highlight
             value: tab.host.setting("aur_show_risky") === true
             onChosen: v => tab.host.setConfig("aur_show_risky", v)

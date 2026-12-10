@@ -277,6 +277,8 @@ pub struct Preview {
     pub summary: String,
     pub changes: Vec<Change>,
     pub would_refuse: bool,
+    /// The refusal is fixed by a full system upgrade (bindleUP's job).
+    pub needs_upgrade: bool,
     pub reason: String,
     pub plan: Plan,
 }
@@ -356,6 +358,7 @@ pub fn preview(plan: &Plan) -> Preview {
         summary,
         changes,
         would_refuse: false,
+        needs_upgrade: false,
         reason: String::new(),
         plan: plan.clone(),
     }

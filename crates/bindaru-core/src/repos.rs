@@ -58,8 +58,13 @@ fn parse_into(text: &str, origin_of: &dyn Fn(&str) -> &'static str, out: &mut Ve
                 }
                 continue;
             }
-            // A commented header is only a repo if it is one pacman.conf ships commented.
+            // A commented header is only a repo if it is one pacman.conf ships commented. Any
+            // other (the stock file's `#[custom]` example) still ends the repo before it, so
+            // the example's `#Server = file:///home/custompkgs` isn't taken for multilib's.
             if !enabled && !OFFICIAL_ALL.contains(&name) {
+                if let Some(r) = cur.take() {
+                    out.push(r);
+                }
                 continue;
             }
             if let Some(r) = cur.take() {
@@ -271,6 +276,24 @@ pub fn set_official(conf: &str, name: &str, enabled: bool) -> Result<Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The end of Arch's stock pacman.conf: multilib off, then the commented `[custom]` example.
+    const STOCK_TAIL: &str = "[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n\n# An example of a custom package repository.  See the pacman manual page for\n# a description of the various options.\n#[custom]\n#SigLevel = Optional TrustAll\n#Server = file:///home/custompkgs\n";
+
+    #[test]
+    fn the_stock_custom_example_belongs_to_no_repo() {
+        let mut found = Vec::new();
+        parse_into(STOCK_TAIL, &|_| "official", &mut found);
+        let multilib = found.iter().find(|r| r.name == "multilib").unwrap();
+        assert!(!multilib.enabled);
+        assert!(multilib.servers.is_empty(), "{:?}", multilib.servers);
+        assert!(found.iter().all(|r| r.name != "custom"));
+        // Switching multilib on uncomments its own lines, not the example's.
+        let on = set_official(STOCK_TAIL, "multilib", true).unwrap().unwrap();
+        assert!(on.contains("\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n"));
+        assert!(on.contains("#Server = file:///home/custompkgs"));
+        assert!(on.contains("#[custom]"));
+    }
     const CONF: &str = "[options]\nHoldPkg = pacman glibc\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib-testing]\n#Include = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n";
     #[test]
     fn lists_enabled_disabled_and_other() {

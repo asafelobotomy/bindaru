@@ -3,7 +3,6 @@ import QtQuick
 import org.bindaru.app
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import "logic.js" as Logic
 
 QQC2.ScrollView {
     id: page
@@ -44,18 +43,9 @@ QQC2.ScrollView {
                 color: Theme.textMuted
                 font.pixelSize: Theme.smallSize * 1.15
             }
-            QQC2.ProgressBar {
-                visible: page.store.progress !== null
-                indeterminate: true
+            RunStatus {
+                store: page.store
                 Layout.fillWidth: true
-            }
-            UqErrorLine {
-                text: page.store.progress !== null ? Logic.progressLine(page.store.progress) : page.store.note
-                visible: text !== ""
-                wrapMode: Text.Wrap
-                color: page.store.progress === null && page.store.noteFailed ? Theme.error : Theme.text
-                Layout.fillWidth: true
-                copyText: page.store.progress === null && page.store.noteFailed ? page.store.note : ""
             }
         }
 

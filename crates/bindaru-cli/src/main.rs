@@ -184,7 +184,12 @@ fn run(cli: Cli) -> Result<(), exec::Failure> {
         }
         Cmd::Icons { names } => {
             bindaru_core::names::check_names(&names)?;
-            let m = icons_cmd::resolve(&names);
+            let mut m = icons_cmd::resolve(&names);
+            // Asked about some packages (search results): answer about those only, not with
+            // every installed package's icon again.
+            if !names.is_empty() {
+                m.retain(|k, _| names.contains(k));
+            }
             if cli.json {
                 emit(&m)
             } else {
@@ -283,6 +288,7 @@ pub(crate) fn do_plan(
         let mut preview = plan::preview(p);
         if let Some(why) = &refusal {
             preview.would_refuse = true;
+            preview.needs_upgrade = why.needs_upgrade;
             preview.reason.clone_from(&why.message);
         }
         emit(&preview);

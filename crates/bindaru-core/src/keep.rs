@@ -3,6 +3,26 @@
 //! of the tools the system is looked after with (uQ, Bindle with bindleUP, bindaru itself) is the
 //! user's call: the confirmation says first what goes with it.
 
+/// Names asked to be removed that aren't installed (`installed`: `pacman -Qq`), said plainly,
+/// rather than pacman's "target not found", which reads like a stale package list.
+pub fn not_installed(names: &[String], installed: &[String]) -> Option<String> {
+    let gone: Vec<&str> = names
+        .iter()
+        .filter(|n| !installed.contains(n))
+        .map(String::as_str)
+        .collect();
+    match gone.as_slice() {
+        [] => None,
+        [one] => Some(format!(
+            "{one} isn't installed, so there is nothing to remove."
+        )),
+        many => Some(format!(
+            "{} aren't installed, so there is nothing to remove.",
+            many.join(", ")
+        )),
+    }
+}
+
 /// Why these packages can't be removed here, or `None`. `kernels`: installed packages that own a
 /// kernel image (`/usr/lib/modules/*/vmlinuz`).
 pub fn refuses(names: &[String], kernels: &[String]) -> Option<String> {
@@ -84,6 +104,21 @@ mod tests {
     use super::*;
     fn v(a: &[&str]) -> Vec<String> {
         a.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn removing_what_isnt_installed_says_so() {
+        let have = v(&["htop", "git"]);
+        assert_eq!(not_installed(&v(&["htop"]), &have), None);
+        assert_eq!(
+            not_installed(&v(&["htop", "nope"]), &have).unwrap(),
+            "nope isn't installed, so there is nothing to remove."
+        );
+        assert!(
+            not_installed(&v(&["a", "b"]), &have)
+                .unwrap()
+                .starts_with("a, b aren't")
+        );
     }
 
     #[test]

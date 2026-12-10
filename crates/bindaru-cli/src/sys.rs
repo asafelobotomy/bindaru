@@ -40,12 +40,21 @@ pub fn search_aur(q: &str) -> Result<Vec<Package>, String> {
     if body.is_empty() {
         return Err("could not reach the AUR".into());
     }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
     Ok(aur::parse_reply(&body)?
         .into_iter()
         .filter(|a| is_valid_pkg_name(&a.name))
         .map(|a| {
             let mut p = Package::new(&a.name, &a.version, "aur");
-            p.description = a.description.unwrap_or_default();
+            p.votes = a.num_votes;
+            p.popularity = a.popularity;
+            p.risky = aur::flags(&a, now)
+                .iter()
+                .any(|f| f.severity == aur::Severity::Warn);
+            p.description = a.description.clone().unwrap_or_default();
             p
         })
         .collect())
@@ -236,4 +245,44 @@ pub fn parallel_make() -> Option<String> {
     }
     let n = std::thread::available_parallelism().map_or(1, |n| n.get());
     (n > 1).then(|| format!("-j{n}"))
+}
+
+/// Run `cmd` with its stdout and stderr read line by line into `out`, as they arrive.
+pub fn run_lines(
+    cmd: &mut Command,
+    out: &mut dyn FnMut(&str),
+) -> std::io::Result<std::process::ExitStatus> {
+    use std::io::BufRead;
+    use std::process::Stdio;
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let readers: Vec<_> = [
+        Box::new(child.stdout.take().expect("piped")) as Box<dyn std::io::Read + Send>,
+        Box::new(child.stderr.take().expect("piped")),
+    ]
+    .into_iter()
+    .map(|r| {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            for l in std::io::BufReader::new(r).lines().map_while(Result::ok) {
+                // A progress meter (curl, git) redraws its line with \r: keep what a terminal
+                // would show, the last thing drawn.
+                let shown = l.rsplit('\r').find(|p| !p.trim().is_empty()).unwrap_or("");
+                let _ = tx.send(shown.to_string());
+            }
+        })
+    })
+    .collect();
+    drop(tx);
+    for l in rx {
+        out(&l);
+    }
+    for r in readers {
+        let _ = r.join();
+    }
+    child.wait()
 }

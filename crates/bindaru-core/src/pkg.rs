@@ -37,6 +37,20 @@ pub struct Package {
     pub conflicts: Vec<String>,
     pub download_size: Option<String>,
     pub installed_size: Option<String>,
+    /// Installed packages: installed on purpose, not only as another package's dependency.
+    #[serde(default = "yes")]
+    pub explicit: bool,
+    /// AUR: votes and popularity (for sorting), and whether a trust signal warns about it.
+    #[serde(default)]
+    pub votes: u32,
+    #[serde(default)]
+    pub popularity: f64,
+    #[serde(default)]
+    pub risky: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Package {
@@ -63,6 +77,10 @@ impl Package {
             conflicts: vec![],
             download_size: None,
             installed_size: None,
+            explicit: true,
+            votes: 0,
+            popularity: 0.0,
+            risky: false,
         }
     }
 }

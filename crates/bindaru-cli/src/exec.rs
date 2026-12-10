@@ -166,7 +166,7 @@ fn say(o: &Opts, step: &Step, state: &str, detail: &str) {
     if o.ndjson {
         println!(
             "{}",
-            serde_json::json!({"event": "step", "id": step.id, "state": state, "detail": detail})
+            serde_json::json!({"event": "step", "id": step.id, "title": step.title, "state": state, "detail": detail})
         );
     } else if state == "start" {
         println!("==> {}", step.title);
@@ -253,9 +253,27 @@ pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
                 if let Some(flags) = crate::sys::parallel_make() {
                     make.env("MAKEFLAGS", flags);
                 }
-                let st = make.status().map_err(|e| format!("makepkg: {e}"))?;
+                // makepkg's lines (stdout and stderr) are passed on as they come (output events
+                // for the window) and the last ones kept to say why a build failed.
+                let mut tail: std::collections::VecDeque<String> = Default::default();
+                let st = crate::sys::run_lines(&mut make, &mut |l: &str| {
+                    if tail.len() == 40 {
+                        tail.pop_front();
+                    }
+                    tail.push_back(l.to_string());
+                    if o.ndjson { out(l) } else { eprintln!("{l}") }
+                })
+                .map_err(|e| format!("makepkg: {e}"))?;
                 if !st.success() {
-                    return Err("the build failed".to_string().into());
+                    let pkg = pkg_of(step, "build-");
+                    let why = failure::explain_build(pkg, &Vec::from(tail));
+                    if o.ndjson {
+                        println!(
+                            "{}",
+                            serde_json::json!({"event": "failed", "message": why, "needs_upgrade": false})
+                        );
+                    }
+                    return Err(why.into());
                 }
             }
             ("install", Who::Root) if step.id.starts_with("install-") => {
@@ -279,13 +297,47 @@ pub fn run(plan: &Plan, o: &Opts) -> Result<(), Failure> {
                     .request
                     .clone()
                     .ok_or_else(|| format!("step {} has no request", step.id))?;
-                send(&mut helper, &req, o, &mut out)?;
+                if let Err(e) = send(&mut helper, &req, o, &mut out) {
+                    return Err(undo_added_repo(plan, step, &mut helper, o, e).into());
+                }
             }
             _ => return Err(format!("unknown step {}", step.id).into()),
         }
         say(o, step, "done", "");
     }
     Ok(())
+}
+
+/// A repository that was just added but can't be read would make every later refresh fail
+/// (bindleUP's too): when the refresh after adding it fails, take it out again and say so.
+fn undo_added_repo(
+    plan: &Plan,
+    step: &Step,
+    helper: &mut Option<Helper>,
+    o: &Opts,
+    why: String,
+) -> String {
+    let added = plan.steps.iter().find_map(|s| match &s.request {
+        Some(Request::AddRepo { name, .. }) => Some(name.clone()),
+        _ => None,
+    });
+    let Some(name) = added.filter(|_| step.id == "repo-sync") else {
+        return why;
+    };
+    let undo = Request::RemoveRepo { name: name.clone() };
+    let msg = match send(helper, &undo, o, &mut |_| {}) {
+        Ok(()) => format!("{why} {name} was not added, so nothing else is affected."),
+        Err(e) => format!(
+            "{why} {name} could not be taken out again ({e}): remove it on the Repositories page."
+        ),
+    };
+    if o.ndjson {
+        println!(
+            "{}",
+            serde_json::json!({"event": "failed", "message": msg, "needs_upgrade": false})
+        );
+    }
+    msg
 }
 
 /// Send one request to the helper. When pacman fails, its output is turned into a plain reason

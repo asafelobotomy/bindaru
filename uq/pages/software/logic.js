@@ -81,7 +81,8 @@ function packagesView(result) {
     if (!result || result.error !== undefined || !Array.isArray(result.output))
         return { packages: [], problem: problemOf(result, "the package list") };
     const packages = [];
-    for (const p of result.output.slice(0, 500)) {
+    // Every installed package is kept (filters run over all of them); the page shows 100 at once.
+    for (const p of result.output.slice(0, 5000)) {
         if (!p || typeof p.name !== "string" || typeof p.version !== "string")
             continue;
         packages.push({
@@ -90,7 +91,9 @@ function packagesView(result) {
             repo: typeof p.repo === "string" ? cut(p.repo, 40) : "",
             aur: p.source === "aur",
             description: typeof p.description === "string" ? cut(p.description, LIMIT) : "",
-            installed: p.installed === true
+            installed: p.installed === true,
+            explicit: p.explicit !== false,
+            risky: p.risky === true
         });
     }
     return { packages: packages, problem: "" };

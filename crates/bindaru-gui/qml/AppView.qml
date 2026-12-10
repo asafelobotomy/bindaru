@@ -59,6 +59,7 @@ QQC2.Pane {
                 SettingsPage { store: view.store }
             }
             Inspector {
+                objectName: "inspector"
                 store: view.store
                 // A question about a package always shows, even with the inspector switched off.
                 visible: view.store.page === "software" && (view.store.config.show_inspector || view.store.plan !== null)

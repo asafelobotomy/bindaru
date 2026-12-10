@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.23" date="2026-12-10">
+      <description><p>The window keeps up while software installs and is removed: the Install and Remove buttons and the Installed mark change the moment it finishes, and the running step is named as it goes. Links that open bindaru with a search look in every source and show the exact name first. Settings that did nothing now work (packages installed only as dependencies, AUR packages with warnings). Clearer failures: AUR builds say why (with the command for a missing signing key), a repository whose server doesn't answer is taken out again, removing what isn't installed says so, and what bindaru won't do is said before you confirm.</p></description>
+    </release>
     <release version="0.1.22" date="2026-12-09">
       <description><p>Fewer false alarms in the AUR review: an install script's hint to run sudo is no longer flagged, and eval (common in kernel recipes) is a note rather than a danger. bindleUP 0.1.91 uses the same rules to hold back risky AUR updates.</p></description>
     </release>

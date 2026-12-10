@@ -46,7 +46,10 @@ pub fn refusal(plan: &Plan) -> Option<Explained> {
                 .flatten()
                 .collect();
             let held = keep::held(&crate::sys::held_packages(), &names);
-            let stop = keep::refuses(&names, &crate::sys::kernels())
+            let have = crate::sys::installed_names().ok();
+            let stop = have
+                .and_then(|h| keep::not_installed(&names, &h))
+                .or_else(|| keep::refuses(&names, &crate::sys::kernels()))
                 .or_else(|| keep::needs_typing(&held, &typed));
             stop.map(|message| Explained {
                 message,
