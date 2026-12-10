@@ -8,7 +8,7 @@ src="$here/../../crates/bindaru-gui/qml"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/mod"
-for f in "$src"/*.qml "$src"/../Theme.qml "$src"/../UqThemeBase.qml "$src"/../UqPick.qml "$src"/../UqCopy.qml "$src"/../UqErrorLine.qml "$src"/../UqCopyAction.qml "$src"/logic.js "$src"/foreign.js; do
+for f in "$src"/*.qml "$src"/../Theme.qml "$src"/../UqThemeBase.qml "$src"/../UqPick.qml "$src"/../UqCopy.qml "$src"/../UqErrorLine.qml "$src"/../UqCopyAction.qml "$src"/../UqMenuItem.qml "$src"/../UqCombo.qml "$src"/logic.js "$src"/foreign.js; do
   [ "$(basename "$f")" = Main.qml ] || sed "/^import org.bindaru.app$/d" "$f" > "$tmp/mod/$(basename "$f")"
 done
 cp "$here/FakeBackend.qml" "$here/WindowHarness.qml" "$tmp/mod/"

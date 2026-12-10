@@ -1,7 +1,8 @@
 //! Scanning installed software with oysterAV (`oyst-cli scan <paths> --ndjson`): which files
 //! belong to a package, and how to hand them over in batches. Pure: no process is started here.
 
-pub const OYST_CLI: &str = "/usr/bin/oyst-cli";
+/// oysterAV's program, exit codes and answers are uQ's uq-handoff kit (`crate::uq_handoff`).
+pub use crate::uq_handoff::OYST_CLI;
 /// Paths per `oyst-cli scan` call, so no call nears the argument-size limit.
 pub const BATCH: usize = 400;
 
