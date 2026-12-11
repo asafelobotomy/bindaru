@@ -20,6 +20,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 60
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel git rustup github-cli curl clang qt6-declarative kirigami
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

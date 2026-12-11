@@ -21,6 +21,20 @@ without paru or yay (it builds them the way bindaru does). bindaru will not remo
 kernel, and before it removes `uq`, `bindle`, `oysterav` or itself the confirmation says what goes with it. A package pacman holds (`HoldPkg`: pacman, glibc, and oysterAV once Bindle set it up) goes only after you type its name: `bindaru remove NAME --type-name NAME`. The full map is in
 Bindle's [docs/FAMILY.md](https://github.com/asafelobotomy/bindle/blob/main/docs/FAMILY.md).
 
+## Install
+
+From the AUR: `bindaru-bin` (the release build) or `bindaru` (builds from source), for example
+`paru -S bindaru-bin`. To build it yourself on Arch (Qt 6 and Kirigami 6 needed):
+
+```
+cargo build --release --workspace && sudo scripts/install-files.sh
+```
+
+## Usage
+
+`bindaru-gui` opens the window (also in the app menu); `bindaru --help` lists the commands. Examples
+are under Status below.
+
 ## Design (decided 2026-11-16)
 
 - Own repo, Rust core, GUI with cxx-qt and Kirigami reading uQ's theme tokens.
