@@ -203,6 +203,13 @@ SettingsPage {
         }
     }
 
+    headerItems: [
+        QQC2.Button {
+            text: "Open bindaru"
+            onClicked: page.ctx.openApp("io.github.asafelobotomy.bindaru.desktop")
+        }
+    ]
+
     SettingsTab {
         title: "Browse"
         iconName: "system-software-install"
@@ -217,6 +224,7 @@ SettingsPage {
             SettingRow {
                 settingId: "browse"
                 label: "What are you looking for?"
+                iconName: "edit-find"
                 highlight: page.highlight
                 Layout.fillWidth: true
 
@@ -299,6 +307,7 @@ SettingsPage {
             SettingRow {
                 settingId: "installed"
                 label: "Installed software"
+                iconName: "system-software-install"
                 highlight: page.highlight
                 Layout.fillWidth: true
 
@@ -346,6 +355,7 @@ SettingsPage {
 
             SettingRow {
                 label: "Scan now"
+                iconName: "security-high"
                 Layout.fillWidth: true
                 QQC2.Button {
                     objectName: "scan-aur"
@@ -363,6 +373,7 @@ SettingsPage {
             SettingRow {
                 settingId: "scan-installs"
                 label: "Scan new installs"
+                iconName: "security-medium"
                 highlight: page.highlight
                 Layout.fillWidth: true
 
