@@ -38,6 +38,7 @@ SettingsTab {
 
                 settingId: "repositories"
                 label: repoRow.modelData.name + " — " + repoRow.modelData.where
+                iconName: "repository"
                 highlight: tab.host.highlight
                 Layout.fillWidth: true
 
@@ -74,6 +75,7 @@ SettingsTab {
 
         SettingRow {
             label: "Name"
+            iconName: "edit-rename"
             Layout.fillWidth: true
             QQC2.TextField {
                 id: repoName
@@ -85,6 +87,7 @@ SettingsTab {
         }
         SettingRow {
             label: "Server"
+            iconName: "network-server"
             Layout.fillWidth: true
             QQC2.TextField {
                 id: repoServer
@@ -96,6 +99,7 @@ SettingsTab {
         }
         SettingRow {
             label: "Signing key (optional)"
+            iconName: "document-encrypt"
             Layout.fillWidth: true
             QQC2.TextField {
                 id: repoKey
