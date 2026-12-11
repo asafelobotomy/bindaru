@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.25" date="2026-12-11">
+      <description><p>oysterAV checks name its real package (oysterav), and a .deb or .rpm that oysterAV cannot read is never reported as clean. The drop-down has the themed field the other uQ apps have.</p></description>
+    </release>
     <release version="0.1.24" date="2026-12-10">
       <description><p>Apps made for other distros: open a .deb or .rpm and bindaru finds the same app for Arch (repositories, AUR or verified Flathub) and says what the vendor's install scripts would do. When there is none, it installs the file in a container of its own family (Distrobox with Podman), adds it to the app menu, and uQ's Uninstall and bindleUP's updates handle it from there.</p></description>
     </release>
