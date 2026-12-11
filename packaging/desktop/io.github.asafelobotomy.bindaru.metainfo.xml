@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.26" date="2026-12-11">
+      <description><p>An icon on every setting row in its uQ Settings page, and Open bindaru in the page header.</p></description>
+    </release>
     <release version="0.1.25" date="2026-12-11">
       <description><p>oysterAV checks name its real package (oysterav), and a .deb or .rpm that oysterAV cannot read is never reported as clean. The drop-down has the themed field the other uQ apps have.</p></description>
     </release>
