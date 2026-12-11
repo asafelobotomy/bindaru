@@ -30,6 +30,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.27" date="2026-12-11">
+      <description><p>Settings › Software opens again: the package now carries the page's uq-page.js kit (0.1.25 and 0.1.26 left it out, so the page said it couldn't load).</p></description>
+    </release>
     <release version="0.1.26" date="2026-12-11">
       <description><p>An icon on every setting row in its uQ Settings page, and Open bindaru in the page header.</p></description>
     </release>

@@ -18,8 +18,9 @@ install -Dm644 "$here/packaging/desktop/io.github.asafelobotomy.bindaru.metainfo
 install -Dm644 "$here/packaging/desktop/bindaru.svg" "$d/usr/share/icons/hicolor/scalable/apps/bindaru.svg"
 install -Dm644 "$here/packaging/polkit/io.github.asafelobotomy.bindaru.policy" \
     "$d/usr/share/polkit-1/actions/io.github.asafelobotomy.bindaru.policy"
-install -Dm644 -t "$d/usr/share/uq/settings/pages/software/" "$here"/uq/pages/software/*.qml \
-    "$here/uq/pages/software/logic.js" "$here/uq/pages/software/page.toml"
+# Every file of the page folder (QML, page.toml and every .js, the vendored uq-page.js kit
+# included), so a file added to the page can't be left out of the package.
+install -Dm644 -t "$d/usr/share/uq/settings/pages/software/" "$here"/uq/pages/software/*
 # What each problem code means, for `uqctl explain` and uQ's Settings › Problems.
 install -Dm644 "$here/uq/diag/bindaru.toml" "$d/usr/share/uq/diag/bindaru.toml"
 install -Dm644 "$here/LICENSE" "$d/usr/share/licenses/bindaru/LICENSE" 2>/dev/null || true
