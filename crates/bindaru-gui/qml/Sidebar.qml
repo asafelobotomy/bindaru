@@ -32,9 +32,11 @@ Rectangle {
         implicitHeight: 36
         selected: current
         hovered: hover.hovered
+        focused: tap.keyFocus
 
         HoverHandler { id: hover }
-        TapHandler { onTapped: entry.clicked() }
+        // Tab reaches it, Return or Space picks it; UqPick's frame shows the keyboard.
+        UqTapArea { id: tap; anchors.fill: parent; ring: false; name: entry.label; onActivated: entry.clicked() }
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 10

@@ -67,7 +67,7 @@ ColumnLayout {
                 signal clicked
                 onClicked: { deps.tab = modelData.key; deps.all = false; }
                 HoverHandler { id: pillHover }
-                TapHandler { onTapped: tabPill.clicked() }
+                UqTapArea { anchors.fill: parent; name: "Show " + tabPill.modelData.title; onActivated: tabPill.clicked() }
                 QQC2.Label {
                     id: pillText
                     anchors.centerIn: parent
@@ -94,8 +94,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: depRow.implicitHeight + 8
             hovered: depHover.hovered
+            focused: depTap.keyFocus
             HoverHandler { id: depHover }
-            TapHandler { onTapped: deps.host.store.openDependency(dep.modelData.name) }
+            UqTapArea { id: depTap; anchors.fill: parent; ring: false; name: "Open " + dep.modelData.name; onActivated: deps.host.store.openDependency(dep.modelData.name) }
             RowLayout {
                 id: depRow
                 anchors.fill: parent

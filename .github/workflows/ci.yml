@@ -22,6 +22,8 @@ jobs:
       - run: scripts/check-uq-native.sh
       # Every source file is within 400 lines of code (uQ's uq-loc)
       - run: scripts/check-loc.sh
+      # Every click has a keyboard path (uQ's uq-nav)
+      - run: scripts/check-uq-nav.sh
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
