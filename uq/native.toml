@@ -45,3 +45,7 @@ files = ["crates/bindaru-gui/UqMenuItem.qml", "crates/bindaru-gui/UqCombo.qml"]
 [uq-page]
 version = "1.0.0"
 files = ["uq/pages/software/uq-page.js"]
+
+[uq-nav]
+version = "1.0.0"
+files = ["crates/bindaru-gui/UqTapArea.qml", "crates/bindaru-gui/UqFocusRing.qml", "scripts/check-uq-nav.sh"]

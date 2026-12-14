@@ -17,6 +17,37 @@ Item {
     function empty() {
         return view.store.shown.length === 0;
     }
+    // Where the selected package is in the list (0 when none is), for the keyboard's start.
+    function indexOfSelected() {
+        const i = view.store.shown.findIndex(p => p.name === view.store.selected);
+        return i >= 0 ? i : (view.store.shown.length > 0 ? 0 : -1);
+    }
+    // A click (or the inspector) picked a package: the keyboard's place follows it.
+    function follow() {
+        const i = view.store.shown.findIndex(p => p.name === view.store.selected);
+        if (i < 0)
+            return;
+        if (list.currentIndex !== i)
+            list.currentIndex = i;
+        if (grid.currentIndex !== i)
+            grid.currentIndex = i;
+    }
+    Connections {
+        target: view.store
+        function onSelectedChanged() { view.follow(); }
+    }
+    // The keyboard moved the list's place: pick that package, as a click would.
+    function pickCurrent(v) {
+        if (v.activeFocus && v.currentIndex >= 0 && v.currentIndex < view.store.shown.length && view.store.shown[v.currentIndex].name !== view.store.selected)
+            view.store.select(view.store.shown[v.currentIndex].name);
+    }
+    function homeEnd(v, event) {
+        if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+            v.currentIndex = event.key === Qt.Key_Home ? 0 : v.count - 1;
+            v.positionViewAtIndex(v.currentIndex, event.key === Qt.Key_Home ? ListView.Beginning : ListView.End);
+            event.accepted = true;
+        }
+    }
 
     // What an empty list means depends on where you are: nothing installed matching your filter, or
     // a catalogue you haven't searched yet.
@@ -63,6 +94,13 @@ Item {
         model: view.store.shown
         clip: true
         spacing: view.mode === "compact" ? 0 : 2
+        // The keyboard: Tab reaches the list, Up and Down (Home, End) pick a package as a click does.
+        activeFocusOnTab: true
+        keyNavigationEnabled: true
+        highlightFollowsCurrentItem: false
+        onActiveFocusChanged: if (activeFocus) { currentIndex = view.indexOfSelected(); view.pickCurrent(list); }
+        onCurrentIndexChanged: view.pickCurrent(list)
+        Keys.onPressed: event => view.homeEnd(list, event)
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
         section.property: view.store.config.group_by === "none" ? "" : "section"
         section.delegate: QQC2.Label {
@@ -84,8 +122,10 @@ Item {
             height: view.mode === "compact" ? 34 : view.rowHeight
             selected: current
             hovered: rowHover.hovered
+            focused: row.ListView.isCurrentItem && list.activeFocus
 
             HoverHandler { id: rowHover }
+            // uq-nav: Tab reaches the list, and Up/Down/Home/End pick a row (the ListView's keys above)
             TapHandler { onTapped: view.store.select(row.modelData.name) }
 
             RowLayout {
@@ -156,6 +196,13 @@ Item {
         cellWidth: Math.max(180, Math.floor(width / Math.max(1, Math.floor(width / 210))))
         cellHeight: 150
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        // The keyboard: Tab reaches the grid, the arrows (Home, End) pick a package as a click does.
+        activeFocusOnTab: true
+        keyNavigationEnabled: true
+        highlightFollowsCurrentItem: false
+        onActiveFocusChanged: if (activeFocus) { currentIndex = view.indexOfSelected(); view.pickCurrent(grid); }
+        onCurrentIndexChanged: view.pickCurrent(grid)
+        Keys.onPressed: event => view.homeEnd(grid, event)
         delegate: Item {
             id: cell
 
@@ -173,6 +220,7 @@ Item {
                 rest: Theme.surface
                 selected: cell.current
                 hovered: cellHover.hovered
+                focused: cell.GridView.isCurrentItem && grid.activeFocus
                 // The tile's outline while it is neither chosen nor pointed at.
                 Rectangle {
                     anchors.fill: parent
@@ -184,6 +232,7 @@ Item {
                 }
 
                 HoverHandler { id: cellHover }
+                // uq-nav: Tab reaches the grid, and the arrows pick a card (the GridView's keys above)
                 TapHandler { onTapped: view.store.select(cell.modelData.name) }
 
                 ColumnLayout {

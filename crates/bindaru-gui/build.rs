@@ -29,6 +29,9 @@ fn main() {
         QmlFile::from("UqThemeBase.qml"),
         QmlFile::from("UqPick.qml"),
         QmlFile::from("UqCopy.qml"),
+        // uQ's uq-nav kit: every click has a keyboard path.
+        QmlFile::from("UqFocusRing.qml"),
+        QmlFile::from("UqTapArea.qml"),
         // uQ's uq-qml kit: beside Theme.qml and UqPick.qml, which it uses unimported.
         QmlFile::from("UqMenuItem.qml"),
         QmlFile::from("UqCombo.qml"),
