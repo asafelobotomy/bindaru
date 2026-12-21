@@ -26,7 +26,7 @@ jobs:
   bin:
     permissions:
       contents: write
-    uses: asafelobotomy/uq/.github/workflows/aur-bin.yml@0631a3370879a92618c17c11bd22fd340114161e # v0.3.85
+    uses: asafelobotomy/uq/.github/workflows/aur-bin.yml@27f9be09a4014188ccfbe14fad99861193bbfd50 # v0.3.106
     with:
       package: bindaru
       tag: ${{ inputs.tag }}
