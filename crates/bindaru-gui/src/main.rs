@@ -38,9 +38,11 @@ fn answer_version_or_help() {
 fn main() {
     bindaru_core::uq_diag::install_panic_hook("bindaru-gui");
     answer_version_or_help();
-    // The "Basic" Qt Quick Controls style draws from the palette, which Theme overrides per item.
-    QQuickStyle::set_style(&QString::from("Basic"));
     let mut app = QGuiApplication::new();
+    // The "Basic" Qt Quick Controls style draws from the palette, which Theme overrides per item.
+    // Set after the application exists: KDE's platform theme sets its own style (Breeze) as Qt
+    // starts and would replace this one.
+    QQuickStyle::set_style(&QString::from("Basic"));
     app::ffi::bindaru_describe_application(env!("CARGO_PKG_VERSION"));
     // A second start brings the open window forward instead of opening another (two windows could
     // start two pacman transactions at once).
