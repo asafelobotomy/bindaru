@@ -22,14 +22,15 @@ SettingsTab {
         component Choice: SettingRow {
             id: choice
             property string key
-            property var names: []
-            property var values: []
+            readonly property var values: Logic.CONFIG_CHOICES[choice.key][0]
+            /// The name uQ knows the row by when it marks a changed setting.
+            readonly property string changedKey: choice.key
             settingId: "layout"
             highlight: tab.host.highlight
             Layout.fillWidth: true
             UqComboBox {
                 objectName: "set-" + choice.key
-                model: choice.names
+                model: Logic.CONFIG_CHOICES[choice.key][1]
                 currentIndex: choice.values.indexOf(tab.host.setting(choice.key))
                 onActivated: i => tab.host.setConfig(choice.key, choice.values[i])
             }
@@ -37,6 +38,7 @@ SettingsTab {
         component Toggle: SwitchRow {
             id: toggle
             property string key
+            readonly property string changedKey: toggle.key
             settingId: "layout"
             highlight: tab.host.highlight
             value: tab.host.setting(toggle.key) === true
@@ -44,13 +46,13 @@ SettingsTab {
             Layout.fillWidth: true
         }
 
-        Choice { label: "Layout"; key: "view"; names: ["List", "Grid", "Compact"]; values: ["list", "grid", "compact"]; iconName: "view-list-icons" }
-        Choice { label: "Spacing"; key: "density"; names: ["Comfortable", "Compact"]; values: ["comfortable", "compact"]; iconName: "format-line-spacing-normal" }
-        Choice { label: "Sort by"; key: "sort"; names: ["Name", "Size", "Version", "Source", "Popularity"]; values: ["name", "size", "version", "repo", "popularity"]; iconName: "view-sort" }
+        Choice { label: "Layout"; key: "view"; iconName: "view-list-icons" }
+        Choice { label: "Spacing"; key: "density"; iconName: "format-line-spacing-normal" }
+        Choice { label: "Sort by"; key: "sort"; iconName: "view-sort" }
         Toggle { label: "Sort in descending order"; key: "sort_descending"; iconName: "view-sort-descending" }
-        Choice { label: "Group by"; key: "group_by"; names: ["Nothing", "Repository", "Source (repositories or AUR)"]; values: ["none", "repo", "source"]; iconName: "view-group" }
-        Choice { label: "Start on"; key: "start_filter"; names: ["Installed software", "Browse the Arch repositories", "Browse the AUR"]; values: ["installed", "repos", "aur"]; iconName: "go-home" }
-        Choice { label: "Search in"; key: "search_in"; names: ["Names only", "Names and descriptions"]; values: ["name", "name-description"]; iconName: "edit-find" }
+        Choice { label: "Group by"; key: "group_by"; iconName: "view-group" }
+        Choice { label: "Start on"; key: "start_filter"; iconName: "go-home" }
+        Choice { label: "Search in"; key: "search_in"; iconName: "edit-find" }
         Toggle { label: "Show the inspector"; key: "show_inspector"; iconName: "view-sidetree" }
         Toggle { label: "Show packages that were only installed as dependencies"; key: "show_dependencies"; iconName: "package-x-generic" }
     }
@@ -61,6 +63,7 @@ SettingsTab {
         Layout.fillWidth: true
 
         SwitchRow {
+            readonly property string changedKey: "confirm_removals"
             settingId: "installed"
             label: "Ask before removing"
             iconName: "dialog-question"
@@ -78,6 +81,7 @@ SettingsTab {
         Layout.fillWidth: true
 
         SwitchRow {
+            readonly property string changedKey: "aur_enabled"
             settingId: "aur"
             label: "Use the AUR"
             iconName: "globe"
@@ -87,6 +91,7 @@ SettingsTab {
             Layout.fillWidth: true
         }
         SwitchRow {
+            readonly property string changedKey: "aur_show_risky"
             settingId: "aur-risky"
             label: "Show AUR packages with warnings"
             iconName: "dialog-warning"

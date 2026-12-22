@@ -4,17 +4,23 @@ import org.bindaru.app
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "logic.js" as Logic
 
 QQC2.ScrollView {
     id: page
 
     property var store
+    readonly property var defaults: Logic.defaults()
     contentWidth: availableWidth
     clip: true
 
     component Row2: RowLayout {
         property string label
         property string help: ""
+        /// The preference this row shows, and its default in words for the mark.
+        property string key
+        property string defaultText: ""
+        id: row
         default property alias control: slot.data
         Layout.fillWidth: true
         spacing: 12
@@ -36,14 +42,22 @@ QQC2.ScrollView {
                 Layout.fillWidth: true
             }
         }
+        UqChangedMark {
+            on: Theme.tokens.highlightChanged !== false
+            changed: row.key !== "" && page.store.config[row.key] !== page.defaults[row.key]
+            defaultText: row.defaultText
+            settingName: row.label
+            accent: Theme.accent
+            onPutBack: page.store.setConfig(row.key, page.defaults[row.key])
+        }
         RowLayout { id: slot }
     }
 
     component Choice: Row2 {
         id: choice
-        property string key
         property var names: []
         property var values: []
+        defaultText: names[values.indexOf(page.defaults[key])] ?? ""
         UqCombo {
             objectName: "set-" + choice.key
             model: choice.names
@@ -55,7 +69,7 @@ QQC2.ScrollView {
 
     component Toggle: Row2 {
         id: toggle
-        property string key
+        defaultText: page.defaults[key] === true ? "On" : "Off"
         QQC2.Switch {
             objectName: "set-" + toggle.key
             checked: page.store.config[toggle.key] === true

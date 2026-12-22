@@ -19,6 +19,8 @@ SettingsPage {
     property var found: null
     property string searched: ""
     property var config: null
+    /// The settings that aren't at their default: Settings marks their rows and puts one back.
+    readonly property var changedSettings: Logic.changedRows(page.config)
     /// The repositories (Logic.reposView), null until `repos` answers.
     property var reposInfo: null
     /// The AUR review waiting for a decision (Logic.reviewView), or null.
@@ -138,6 +140,11 @@ SettingsPage {
 
     function setting(key) {
         return page.config !== null ? page.config.values[key] : Logic.CONFIG_DEFAULTS[key];
+    }
+
+    function resetSetting(key) {
+        if (Logic.CONFIG_DEFAULTS[key] !== undefined)
+            page.setConfig(key, Logic.CONFIG_DEFAULTS[key]);
     }
 
     /// A switch gives true or false, a choice its word.
@@ -371,6 +378,7 @@ SettingsPage {
                 }
             }
             SettingRow {
+                readonly property string changedKey: "scan_installs"
                 settingId: "scan-installs"
                 label: "Scan new installs"
                 iconName: "security-medium"
@@ -379,7 +387,7 @@ SettingsPage {
 
                 UqComboBox {
                     objectName: "set-scan_installs"
-                    model: ["Never", "AUR builds only", "Everything I install"]
+                    model: Logic.CONFIG_CHOICES.scan_installs[1]
                     currentIndex: ["off", "aur", "all"].indexOf(page.setting("scan_installs"))
                     onActivated: i => page.setConfig("scan_installs", ["off", "aur", "all"][i])
                 }

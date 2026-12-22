@@ -128,3 +128,13 @@ test("every repository and scan change is confirmed with a preview", () => {
     assert.ok(p.argv.includes("--dry-run"), `${c.preview} must not change anything`);
   }
 });
+
+test("the page's defaults are bindaru's own, and changedRows lists what differs", () => {
+  const rust = readFileSync(new URL("../../crates/bindaru-core/src/config.rs", import.meta.url), "utf8").split("impl Default for Config")[1].split("}\n")[0];
+  const own = Object.fromEntries([...rust.matchAll(/(\w+): (?:"([^"]+)"\.into\(\)|(true|false)),/g)].map((m) => [m[1], m[2] ?? m[3] === "true"]));
+  assert.deepEqual({ ...L.CONFIG_DEFAULTS }, own);
+  assert.deepEqual(L.changedRows(L.configView({ output: {} })), {});
+  assert.deepEqual(L.changedRows(L.configView({ output: { group_by: "repo", confirm_removals: false } })), { group_by: "Nothing", confirm_removals: "On" });
+  assert.deepEqual(L.changedRows(L.configView({ error: "boom" })), {});
+  assert.deepEqual(L.changedRows(null), {});
+});

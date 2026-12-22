@@ -206,8 +206,24 @@ var CONFIG_FLAGS = ["aur_enabled", "aur_show_risky", "sort_descending", "show_in
 var CONFIG_DEFAULTS = {
     aur_enabled: true, aur_show_risky: true, sort_descending: false, show_inspector: true,
     confirm_removals: true, show_dependencies: false, view: "list", sort: "name", group_by: "none",
-    density: "comfortable", search_in: "name-description", start_filter: "all", scan_installs: "aur"
+    density: "comfortable", search_in: "name-description", start_filter: "installed", scan_installs: "aur"
 };
+/// The choices the page offers, as [words, names].
+var CONFIG_CHOICES = {
+    view: [["list", "grid", "compact"], ["List", "Grid", "Compact"]],
+    density: [["comfortable", "compact"], ["Comfortable", "Compact"]],
+    sort: [["name", "size", "version", "repo", "popularity"], ["Name", "Size", "Version", "Source", "Popularity"]],
+    group_by: [["none", "repo", "source"], ["Nothing", "Repository", "Source (repositories or AUR)"]],
+    start_filter: [["installed", "repos", "aur"], ["Installed software", "Browse the Arch repositories", "Browse the AUR"]],
+    search_in: [["name", "name-description"], ["Names only", "Names and descriptions"]],
+    scan_installs: [["off", "aur", "all"], ["Never", "AUR builds only", "Everything I install"]]
+};
+
+/// The settings that aren't at their default, {key: the default in words}, from configView's
+/// answer: Settings marks their rows.
+function changedRows(config) {
+    return config && config.problem === "" ? UqPage.changedFrom(UqPage.asSettings(config.values, CONFIG_DEFAULTS), CONFIG_CHOICES) : {};
+}
 
 /// bindaru's settings as {values: {key: bool|word}, problem}; anything unknown or out of range
 /// falls back to the default. aurEnabled and aurShowRisky stay for older callers.
