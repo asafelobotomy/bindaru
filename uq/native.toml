@@ -39,7 +39,7 @@ version = "1.0.0"
 files = ["crates/bindaru-core/src/uq_handoff.rs"]
 
 [uq-qml]
-version = "1.1.0"
+version = "1.1.1"
 files = ["crates/bindaru-gui/UqMenuItem.qml", "crates/bindaru-gui/UqCombo.qml", "crates/bindaru-gui/UqScrollBar.qml", "crates/bindaru-gui/UqScrollView.qml"]
 
 [uq-page]

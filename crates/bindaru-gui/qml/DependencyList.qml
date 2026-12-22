@@ -71,6 +71,7 @@ ColumnLayout {
                 QQC2.Label {
                     id: pillText
                     anchors.centerIn: parent
+                    textFormat: Text.PlainText
                     text: tabPill.modelData.title + " · " + tabPill.modelData.entries.length
                     color: tabPill.on ? Theme.accentText : Theme.text
                     font.pixelSize: Theme.smallSize * 1.2
@@ -79,6 +80,7 @@ ColumnLayout {
         }
     }
     QQC2.Label {
+        textFormat: Text.PlainText
         text: deps.current ? deps.current.hint : ""
         color: Theme.textMuted
         font.pixelSize: Theme.smallSize * 1.15
@@ -113,6 +115,7 @@ ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: dep.modelData.name + (dep.modelData.constraint !== "" ? "  " + dep.modelData.constraint : "")
                         color: Theme.text
                         elide: Text.ElideRight
@@ -120,6 +123,7 @@ ColumnLayout {
                     }
                     QQC2.Label {
                         visible: dep.modelData.reason !== ""
+                        textFormat: Text.PlainText
                         text: dep.modelData.reason
                         color: Theme.textMuted
                         font.pixelSize: Theme.smallSize * 1.15

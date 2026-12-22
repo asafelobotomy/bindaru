@@ -105,6 +105,7 @@ Item {
         section.property: view.store.config.group_by === "none" ? "" : "section"
         section.delegate: QQC2.Label {
             required property string section
+            textFormat: Text.PlainText
             text: section
             font.bold: true
             color: Theme.textMuted
@@ -142,6 +143,7 @@ Item {
                     spacing: 0
                     Layout.fillWidth: true
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: row.modelData.name
                         elide: Text.ElideRight
                         color: row.ink
@@ -149,6 +151,7 @@ Item {
                     }
                     QQC2.Label {
                         visible: view.mode !== "compact"
+                        textFormat: Text.PlainText
                         text: row.modelData.description
                         elide: Text.ElideRight
                         color: row.inkMuted
@@ -157,6 +160,7 @@ Item {
                     }
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: row.modelData.version
                     color: row.inkMuted
                     elide: Text.ElideRight
@@ -165,6 +169,7 @@ Item {
                 }
                 QQC2.Label {
                     visible: view.mode === "compact"
+                    textFormat: Text.PlainText
                     text: Logic.sizeText(row.modelData.size)
                     color: row.inkMuted
                     font.pixelSize: Theme.smallSize * 1.15
@@ -251,6 +256,7 @@ Item {
                             spacing: 0
                             Layout.fillWidth: true
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: cell.modelData.name
                                 elide: Text.ElideRight
                                 font.bold: true
@@ -258,6 +264,7 @@ Item {
                                 Layout.fillWidth: true
                             }
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: cell.modelData.version
                                 elide: Text.ElideRight
                                 color: cellPick.inkMuted
@@ -267,6 +274,7 @@ Item {
                         }
                     }
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: cell.modelData.description
                         wrapMode: Text.Wrap
                         maximumLineCount: 2

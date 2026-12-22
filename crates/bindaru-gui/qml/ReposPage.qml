@@ -42,6 +42,7 @@ UqScrollView {
                         RowLayout {
                             spacing: 8
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: row.modelData.name
                                 color: Theme.text
                             }
@@ -51,6 +52,7 @@ UqScrollView {
                             }
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: Logic.REPO_HELP[row.modelData.origin] + (row.modelData.servers.length > 0 ? "  " + row.modelData.servers[0] : "")
                             elide: Text.ElideRight
                             color: Theme.textMuted

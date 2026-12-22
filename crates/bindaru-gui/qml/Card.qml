@@ -25,12 +25,14 @@ Rectangle {
         spacing: 8
         Kirigami.Heading {
             visible: card.title !== ""
+            textFormat: Text.PlainText
             text: card.title
             level: 4
             color: Theme.text
         }
         QQC2.Label {
             visible: card.help !== ""
+            textFormat: Text.PlainText
             text: card.help
             wrapMode: Text.Wrap
             color: Theme.textMuted
