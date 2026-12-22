@@ -6,7 +6,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import "logic.js" as Logic
 
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var store

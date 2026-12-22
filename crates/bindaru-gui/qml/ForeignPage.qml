@@ -7,7 +7,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import "foreign.js" as Foreign
 
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var store
