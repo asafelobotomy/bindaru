@@ -37,6 +37,7 @@ fn main() {
         QmlFile::from("UqMenuItem.qml"),
         QmlFile::from("UqCombo.qml"),
         QmlFile::from("UqErrorLine.qml"),
+        QmlFile::from("UqChangedMark.qml"),
         QmlFile::from("UqCopyAction.qml"),
     ]);
     CxxQtBuilder::new_qml_module(module)

@@ -228,6 +228,17 @@ Item {
             compare(fake.calls.filter(c => c[1] === "config-set").map(c => c[2]), [["scan_installs", "all"]]);
         }
 
+        function test_changed_settings_are_listed_and_go_back() {
+            compare(loader.item.changedSettings, {});
+            fake.commands = Object.assign({}, fake.commands, { config: { code: 0, output: { view: "grid", aur_enabled: false } } });
+            fake.change("config");
+            wait(150);
+            compare(loader.item.changedSettings, { view: "List", aur_enabled: "On" });
+            loader.item.resetSetting("view");
+            wait(150);
+            compare(fake.calls.filter(c => c[1] === "config-set").map(c => c[2]), [["view", "list"]]);
+        }
+
         function test_settings_write_words_and_switches() {
             tab("Settings");
             named("set-view").activated(1);
