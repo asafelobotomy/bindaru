@@ -91,13 +91,14 @@ Rectangle {
             display: QQC2.AbstractButton.IconOnly
             onClicked: bar.store.setConfig("sort_descending", !bar.store.config.sort_descending)
             QQC2.ToolTip.text: bar.store.config.sort_descending ? "Descending" : "Ascending"
+            Accessible.name: "Order: " + QQC2.ToolTip.text
             QQC2.ToolTip.visible: hovered
         }
         Row {
             visible: bar.onSoftware
             spacing: 0
             Repeater {
-                model: [{ key: "list", icon: "view-list-details" }, { key: "grid", icon: "view-grid" }, { key: "compact", icon: "view-list-text" }]
+                model: [{ key: "list", icon: "view-list-details", name: "List" }, { key: "grid", icon: "view-grid", name: "Grid" }, { key: "compact", icon: "view-list-text", name: "Compact list" }]
                 QQC2.ToolButton {
                     required property var modelData
                     objectName: "view-" + modelData.key
@@ -106,6 +107,9 @@ Rectangle {
                     checkable: true
                     checked: bar.store.config.view === modelData.key
                     onClicked: bar.store.setConfig("view", modelData.key)
+                    QQC2.ToolTip.text: modelData.name
+                    QQC2.ToolTip.visible: hovered
+                    Accessible.name: modelData.name
                 }
             }
         }
@@ -118,6 +122,7 @@ Rectangle {
             checked: bar.store.config.show_inspector
             onClicked: bar.store.setConfig("show_inspector", !bar.store.config.show_inspector)
             QQC2.ToolTip.text: "Inspector"
+            Accessible.name: QQC2.ToolTip.text
             QQC2.ToolTip.visible: hovered
         }
     }
