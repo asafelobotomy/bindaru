@@ -9,3 +9,11 @@ severity = "error"
 title = "bindaru's window couldn't open"
 means = "bindaru started but Qt couldn't create its window, so nothing appeared. Usually a Qt Quick module is missing."
 fix = "Reinstall qt6-declarative (and bindaru), then run `bindaru-gui` in a terminal to see Qt's own message."
+command = "sudo pacman -S --needed qt6-declarative"
+
+[[code]]
+id = "BINDARU-002"
+severity = "warn"
+title = "bindaru may open twice"
+means = "bindaru couldn't check whether its window is already open, so starting it again opens a second one."
+fix = "Usually nothing. If it repeats, log out and back in."
