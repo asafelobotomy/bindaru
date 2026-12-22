@@ -15,7 +15,7 @@ codes = "uq/diag/bindaru.toml"
 sources = ["crates"]
 
 [uq-loc]
-version = "1.0.0"
+version = "1.0.1"
 files = ["scripts/check-loc.sh"]
 
 [uq-fs]
@@ -47,9 +47,13 @@ version = "1.1.0"
 files = ["uq/pages/software/uq-page.js"]
 
 [uq-nav]
-version = "1.0.0"
+version = "1.0.1"
 files = ["crates/bindaru-gui/UqTapArea.qml", "crates/bindaru-gui/UqFocusRing.qml", "scripts/check-uq-nav.sh"]
 
 [uq-changed]
 version = "1.0.0"
 files = ["crates/bindaru-gui/UqChangedMark.qml"]
+
+[uq-speed]
+version = "1.0.0"
+files = ["scripts/check-uq-speed.py"]
