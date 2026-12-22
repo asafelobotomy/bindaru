@@ -35,6 +35,8 @@ fn main() {
         QmlFile::from("UqTapArea.qml"),
         // uQ's uq-qml kit: beside Theme.qml and UqPick.qml, which it uses unimported.
         QmlFile::from("UqMenuItem.qml"),
+        QmlFile::from("UqScrollBar.qml"),
+        QmlFile::from("UqScrollView.qml"),
         QmlFile::from("UqCombo.qml"),
         QmlFile::from("UqErrorLine.qml"),
         QmlFile::from("UqChangedMark.qml"),

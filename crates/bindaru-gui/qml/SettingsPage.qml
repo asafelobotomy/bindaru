@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "logic.js" as Logic
 
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var store

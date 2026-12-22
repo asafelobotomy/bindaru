@@ -101,7 +101,7 @@ Item {
         onActiveFocusChanged: if (activeFocus) { currentIndex = view.indexOfSelected(); view.pickCurrent(list); }
         onCurrentIndexChanged: view.pickCurrent(list)
         Keys.onPressed: event => view.homeEnd(list, event)
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: UqScrollBar {}
         section.property: view.store.config.group_by === "none" ? "" : "section"
         section.delegate: QQC2.Label {
             required property string section
@@ -118,7 +118,7 @@ Item {
             required property var modelData
             readonly property bool current: view.store.selected === modelData.name
 
-            width: list.width
+            width: list.width - list.QQC2.ScrollBar.vertical.room
             height: view.mode === "compact" ? 34 : view.rowHeight
             selected: current
             hovered: rowHover.hovered
@@ -193,9 +193,10 @@ Item {
         visible: view.mode === "grid" && !view.empty()
         model: view.store.shown
         clip: true
-        cellWidth: Math.max(180, Math.floor(width / Math.max(1, Math.floor(width / 210))))
+        readonly property real room: width - QQC2.ScrollBar.vertical.room
+        cellWidth: Math.max(180, Math.floor(room / Math.max(1, Math.floor(room / 210))))
         cellHeight: 150
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: UqScrollBar {}
         // The keyboard: Tab reaches the grid, the arrows (Home, End) pick a package as a click does.
         activeFocusOnTab: true
         keyNavigationEnabled: true

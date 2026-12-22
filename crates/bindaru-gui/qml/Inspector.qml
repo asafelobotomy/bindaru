@@ -32,7 +32,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
     }
 
-    QQC2.ScrollView {
+    UqScrollView {
         anchors.fill: parent
         anchors.leftMargin: 1
         visible: ins.pkg !== null
@@ -40,7 +40,7 @@ Rectangle {
         clip: true
 
         ColumnLayout {
-            width: ins.width - 1
+            width: parent.width
             spacing: 12
 
             RowLayout {

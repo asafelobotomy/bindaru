@@ -4,7 +4,7 @@ import org.bindaru.app
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var store
