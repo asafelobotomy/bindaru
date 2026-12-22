@@ -4,6 +4,7 @@ fn main() {
     let files = [
         "qml/Main.qml",
         "qml/AppView.qml",
+        "qml/LazyPage.qml",
         "qml/Store.qml",
         "qml/HeaderBar.qml",
         "qml/Sidebar.qml",

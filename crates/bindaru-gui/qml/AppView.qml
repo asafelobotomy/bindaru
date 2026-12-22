@@ -54,10 +54,10 @@ QQC2.Pane {
                 Layout.fillHeight: true
 
                 PackageList { store: view.store }
-                ReposPage { store: view.store }
-                ScanPage { store: view.store }
-                SettingsPage { store: view.store }
-                ForeignPage { store: view.store }
+                LazyPage { ReposPage { store: view.store } }
+                LazyPage { ScanPage { store: view.store } }
+                LazyPage { SettingsPage { store: view.store } }
+                LazyPage { ForeignPage { store: view.store } }
             }
             Inspector {
                 objectName: "inspector"

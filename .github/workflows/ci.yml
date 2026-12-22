@@ -45,7 +45,7 @@ jobs:
       - name: Install the toolchain, Qt 6 and Kirigami
         run: |
           pacman -Syu --noconfirm --needed git rust clang base-devel qt6-base qt6-declarative \
-            kirigami plasma-integration breeze-icons inter-font python
+            kirigami plasma-integration breeze-icons inter-font python xorg-server-xvfb dbus
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -56,3 +56,7 @@ jobs:
           cargo build -p bindaru-gui
           QT_QPA_PLATFORM=offscreen timeout 5 ./target/debug/bindaru-gui 2>&1 | tee /tmp/gui.log || true
           ! grep -E "ReferenceError|TypeError|unavailable|Unable to assign|is not installed" /tmp/gui.log
+      # uQ's uq-speed kit: the window opens fast, rests while idle, and quits.
+      # A debug build, still reading the package lists at first.
+      - name: Opens fast, rests, quits
+        run: python3 scripts/check-uq-speed.py --settle 15 --cpu 8 -- target/debug/bindaru-gui
