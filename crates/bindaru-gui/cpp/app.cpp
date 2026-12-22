@@ -173,7 +173,7 @@ bool bindaru_forward_to_running()
     if (!server->listen(path)) {
         QLocalServer::removeServer(path);
         if (!server->listen(path)) {
-            qWarning("bindaru-gui: can't listen on %s (%s); a second start will open a second window",
+            qWarning("[BINDARU-002] can't listen on %s (%s); a second start will open a second window",
                      qPrintable(path), qPrintable(server->errorString()));
             return false;
         }
