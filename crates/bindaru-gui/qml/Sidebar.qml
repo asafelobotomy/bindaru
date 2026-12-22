@@ -48,12 +48,14 @@ Rectangle {
                 implicitHeight: Kirigami.Units.iconSizes.small
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: entry.label
                 color: entry.current ? Theme.accentText : Theme.text
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: entry.count
                 visible: entry.count !== ""
                 color: entry.current ? Theme.accentText : Theme.textMuted

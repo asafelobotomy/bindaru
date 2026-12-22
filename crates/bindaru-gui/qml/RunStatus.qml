@@ -26,6 +26,7 @@ ColumnLayout {
     QQC2.Label {
         objectName: "run-step"
         visible: status.stepText !== ""
+        textFormat: Text.PlainText
         text: status.stepText
         font.bold: true
         color: Theme.text

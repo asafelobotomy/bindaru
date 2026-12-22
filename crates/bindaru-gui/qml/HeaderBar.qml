@@ -50,6 +50,7 @@ Rectangle {
 
         Kirigami.Heading {
             level: 2
+            textFormat: Text.PlainText
             text: bar.title()
             color: Theme.text
             Layout.preferredWidth: 200

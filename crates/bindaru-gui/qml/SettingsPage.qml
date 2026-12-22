@@ -28,6 +28,7 @@ UqScrollView {
             spacing: 0
             Layout.fillWidth: true
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: parent.parent.label
                 color: Theme.text
                 Layout.fillWidth: true
@@ -35,6 +36,7 @@ UqScrollView {
             }
             QQC2.Label {
                 visible: parent.parent.help !== ""
+                textFormat: Text.PlainText
                 text: parent.parent.help
                 color: Theme.textMuted
                 font.pixelSize: Theme.smallSize * 1.15

@@ -32,6 +32,7 @@ Rectangle {
             color: Theme.text
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: gate.host.store.review ? (gate.host.store.review.problem !== "" ? gate.host.store.review.problem : Logic.reviewHeadline(gate.host.store.review)) : ""
             wrapMode: Text.Wrap
             color: Theme.text
@@ -44,12 +45,14 @@ Rectangle {
                 spacing: 0
                 Layout.fillWidth: true
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: (modelData.severity === "danger" ? "Danger" : modelData.severity === "warn" ? "Warning" : "Note") + " · line " + modelData.line + ": " + modelData.text
                     wrapMode: Text.Wrap
                     color: modelData.severity === "danger" ? Theme.error : Theme.text
                     Layout.fillWidth: true
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: modelData.snippet
                     font.family: Theme.fontMono
                     wrapMode: Text.WrapAnywhere
@@ -60,6 +63,7 @@ Rectangle {
         }
         QQC2.Label {
             visible: gate.host.store.review !== null && gate.host.store.review.problem === ""
+            textFormat: Text.PlainText
             text: "The recipe is in ~/.cache/bindaru/build/" + (gate.host.store.review ? gate.host.store.review.name : "") + ". Installing builds it as you; only the finished package gets administrator rights."
             wrapMode: Text.Wrap
             color: Theme.textMuted

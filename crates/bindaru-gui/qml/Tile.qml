@@ -34,6 +34,7 @@ Rectangle {
     Text {
         visible: !tile.hasIcon
         anchors.centerIn: parent
+        textFormat: Text.PlainText
         text: tile.name.length > 0 ? tile.name[0].toUpperCase() : "?"
         font.pixelSize: tile.size * 0.46
         font.bold: true

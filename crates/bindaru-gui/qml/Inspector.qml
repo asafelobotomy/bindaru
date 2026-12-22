@@ -56,6 +56,7 @@ Rectangle {
                     spacing: 2
                     Layout.fillWidth: true
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: ins.pkg ? ins.pkg.name : ""
                         font.pixelSize: Theme.headingSize
                         font.bold: true
@@ -66,6 +67,7 @@ Rectangle {
                     RowLayout {
                         spacing: 6
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: ins.pkg ? ins.pkg.version : ""
                             color: Theme.textMuted
                         }
@@ -85,6 +87,7 @@ Rectangle {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: ins.pkg ? ins.pkg.description : ""
                 wrapMode: Text.Wrap
                 color: Theme.text
@@ -139,6 +142,7 @@ Rectangle {
                     anchors.margins: 12
                     spacing: 6
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: ins.store.plan ? (ins.store.plan.action === "remove" ? "This will remove" : "This will install") : ""
                         font.bold: true
                         color: Theme.text
@@ -150,6 +154,7 @@ Rectangle {
                             // What goes with one of the system's own tools (uQ, Bindle, bindaru) stands out.
                             readonly property bool headsUp: modelData.group === "Before you go on"
                             objectName: headsUp ? "plan-heads-up" : ""
+                            textFormat: Text.PlainText
                             text: modelData.label + (modelData.detail ? " · " + modelData.detail : "")
                             wrapMode: Text.Wrap
                             font.bold: headsUp
@@ -199,6 +204,7 @@ Rectangle {
                     color: Theme.text
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: ins.aur ? (ins.aur.maintainer !== "" ? "Maintained by " + ins.aur.maintainer : "Nobody maintains this package") + " · " + ins.aur.votes + " votes · popularity " + ins.aur.popularity.toFixed(2) : ""
                     wrapMode: Text.Wrap
                     color: Theme.textMuted
@@ -208,6 +214,7 @@ Rectangle {
                     model: ins.aur ? ins.aur.flags : []
                     QQC2.Label {
                         required property var modelData
+                        textFormat: Text.PlainText
                         text: "⚠ " + modelData.text
                         wrapMode: Text.Wrap
                         color: Theme.warning
@@ -242,12 +249,14 @@ Rectangle {
                         Layout.fillWidth: true
                         spacing: 12
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: modelData[0]
                             color: Theme.textMuted
                             Layout.preferredWidth: 100
                             Layout.alignment: Qt.AlignTop
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: modelData[1]
                             wrapMode: Text.Wrap
                             color: Theme.text

@@ -50,6 +50,7 @@ UqScrollView {
                 }
                 QQC2.Label {
                     visible: page.fs.reading
+                    textFormat: Text.PlainText
                     text: "Reading " + page.fs.file.split("/").pop() + "…"
                     color: Theme.textMuted
                 }
@@ -73,6 +74,7 @@ UqScrollView {
             help: page.v ? [page.v.summary, page.v.vendor !== "" ? "from " + page.v.vendor : "", page.v.kind].filter(s => s !== "").join(" · ") : ""
             QQC2.Label {
                 objectName: "foreign-headline"
+                textFormat: Text.PlainText
                 text: page.v ? Foreign.headline(page.v) : ""
                 wrapMode: Text.Wrap
                 color: Theme.text
@@ -81,6 +83,7 @@ UqScrollView {
             }
             QQC2.Label {
                 visible: page.v !== null && page.v.unreachable.length > 0
+                textFormat: Text.PlainText
                 text: page.v ? "Not checked: " + page.v.unreachable.join("; ") : ""
                 wrapMode: Text.Wrap
                 color: Theme.warning
@@ -105,12 +108,13 @@ UqScrollView {
                         Layout.fillWidth: true
                         RowLayout {
                             spacing: 6
-                            QQC2.Label { text: modelData.name; color: Theme.text; font.bold: true }
+                            QQC2.Label { textFormat: Text.PlainText; text: modelData.name; color: Theme.text; font.bold: true }
                             Chip { text: modelData.label; tone: modelData.verified ? "ok" : "neutral" }
                             Chip { visible: modelData.compared !== ""; text: modelData.compared; tone: modelData.compared === "Same version" ? "ok" : "neutral" }
                             Chip { visible: modelData.risky; text: "Check before installing"; tone: "warn" }
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: [modelData.version, modelData.why].filter(s => s !== "").join(" · ")
                             color: Theme.textMuted
                             font.pixelSize: Theme.smallSize * 1.15
@@ -174,8 +178,8 @@ UqScrollView {
                     required property var modelData
                     spacing: 8
                     Chip { text: modelData.tone === "danger" ? "Look closely" : "Note"; tone: modelData.tone }
-                    QQC2.Label { text: modelData.text; color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                    QQC2.Label { text: modelData.where; color: Theme.textMuted; font.pixelSize: Theme.smallSize * 1.15 }
+                    QQC2.Label { textFormat: Text.PlainText; text: modelData.text; color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                    QQC2.Label { textFormat: Text.PlainText; text: modelData.where; color: Theme.textMuted; font.pixelSize: Theme.smallSize * 1.15 }
                 }
             }
         }
@@ -190,8 +194,8 @@ UqScrollView {
                     required property var modelData
                     spacing: 8
                     Layout.fillWidth: true
-                    QQC2.Label { text: modelData.name; color: Theme.text; font.bold: true }
-                    QQC2.Label { text: modelData.version; color: Theme.textMuted; Layout.fillWidth: true }
+                    QQC2.Label { textFormat: Text.PlainText; text: modelData.name; color: Theme.text; font.bold: true }
+                    QQC2.Label { textFormat: Text.PlainText; text: modelData.version; color: Theme.textMuted; Layout.fillWidth: true }
                     Chip { text: modelData.box === "uq-fedora" ? "Fedora box" : "Ubuntu box" }
                     QQC2.Button {
                         text: "Remove"
