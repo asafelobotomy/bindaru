@@ -1,0 +1,75 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/release.yml. A tag v* builds it; when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+# Copies must be "once all builds pass" or "whatever the builds say", so the tag reaches GitHub in time.
+# aur/ and aur-bin/ are kept for you to push to the AUR by hand; they are not release files.
+#
+# To check before relying on it:
+#  - release: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+tags:
+  - v*
+timeout: 60m
+git: true
+sources:
+  - repo: uq
+    path: deps/uq
+artifacts:
+  - dist
+  - aur
+  - aur-bin
+release:
+  title: "bindaru {version}"
+  files:
+    - dist
+steps:
+  - name: release
+    image: archlinux:latest
+    root: true
+    commands:
+      - |
+        # A step below takes the checksum of GitHub's own archive of the tag, so wait for the tag there
+        n=0; until curl -fsL -o /dev/null "https://github.com/asafelobotomy/bindaru/archive/refs/tags/$CIRRUS_REF.tar.gz"; do n=$((n+1)); [ "$n" -lt 80 ] || { echo "the tag $CIRRUS_REF did not reach GitHub in 20 minutes: is Copies to GitHub on for this repository?"; exit 1; }; sleep 15; done
+      - |
+        pacman -Syu --noconfirm --needed base-devel git rustup github-cli curl clang qt6-declarative kirigami
+      - |
+        # Check the version
+        want=${CIRRUS_REF#v}
+        have=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+        [ "$want" = "$have" ] || { echo "::error::tag $want but Cargo.toml says $have"; exit 1; }
+      - |
+        # Build and test
+        rustup default stable
+        cargo build --release --locked --workspace
+        cargo test --release --locked --workspace
+      - |
+        # Collect artifacts
+        v=${CIRRUS_REF#v}
+        mkdir -p dist
+        cp target/release/bindaru "dist/bindaru-$v-x86_64-linux"
+        cp target/release/bindaru-gui "dist/bindaru-gui-$v-x86_64-linux"
+        # The checksum must be of the tarball the AUR source line downloads: GitHub's own.
+        curl -fsSL -o "dist/bindaru-$v.tar.gz" "https://github.com/asafelobotomy/bindaru/archive/refs/tags/$CIRRUS_REF.tar.gz"
+        sed -e "s/^pkgver=.*/pkgver=$v/" packaging/aur/bindaru/PKGBUILD > dist/PKGBUILD
+        sum=$(sha256sum "dist/bindaru-$v.tar.gz" | cut -d' ' -f1)
+        sed -i "s/^sha256sums=.*/sha256sums=('$sum')/" dist/PKGBUILD
+        (cd dist && sha256sum bindaru-* PKGBUILD > SHA256SUMS)
+      - |
+        # Write the AUR files
+        v=${CIRRUS_REF#v}
+        mkdir -p aur/bindaru
+        cp dist/PKGBUILD aur/bindaru/
+        # makepkg refuses to run as root.
+        id -u builder >/dev/null 2>&1 || useradd -m builder
+        chown -R builder aur
+        su builder -c "cd '$PWD/aur/bindaru' && makepkg --printsrcinfo > .SRCINFO"
+        grep -qx "	pkgver = $v" aur/bindaru/.SRCINFO
+        grep -qx "	sha256sums = $(sha256sum "dist/bindaru-$v.tar.gz" | cut -d' ' -f1)" aur/bindaru/.SRCINFO
+  # bindaru-bin, the prebuilt AUR package (uQ's shared aur-bin workflow, as a script)
+  - name: bin
+    image: archlinux:base-devel
+    root: true
+    env:
+      GITHUB_REPOSITORY: asafelobotomy/bindaru
+    commands:
+      - bash deps/uq/packaging/aur-bin/cirrus-bin.sh bindaru "$CIRRUS_REF"
