@@ -11,18 +11,6 @@ use bindaru_core::foreign::{
 use clap::Subcommand;
 use serde_json::json;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn app_ids() {
-        assert!(super::valid_app_id("com.google.Chrome"));
-        assert!(super::valid_app_id("us.zoom.Zoom"));
-        assert!(!super::valid_app_id("zoom"));
-        assert!(!super::valid_app_id("com..x"));
-        assert!(!super::valid_app_id("com.x.y;rm"));
-    }
-}
-
 #[derive(Subcommand)]
 pub enum BoxCmd {
     /// Install a .deb or .rpm in uQ's box for its family and add its apps to the menu.
@@ -394,4 +382,16 @@ fn remove(package: &str, ndjson: bool) -> Result<(), String> {
         run_step(ndjson, "rm-box", &t, &boxes::remove_box(&app.box_name))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn app_ids() {
+        assert!(super::valid_app_id("com.google.Chrome"));
+        assert!(super::valid_app_id("us.zoom.Zoom"));
+        assert!(!super::valid_app_id("zoom"));
+        assert!(!super::valid_app_id("com..x"));
+        assert!(!super::valid_app_id("com.x.y;rm"));
+    }
 }
